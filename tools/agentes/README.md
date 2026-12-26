@@ -1,0 +1,112 @@
+# Agentes do Proviziona
+
+Cada papel do desenvolvimento usa um GitHub App próprio. Assim, commits, comentários e revisões mostram quem fez o quê.
+
+Os apps cobrem somente o repositório `Proviziona/proviziona`. A `ScriptPlayerAgent` continua como conta principal.
+
+## Quem faz cada etapa
+
+| Etapa | Papel | App | O que faz |
+|---|---|---|---|
+| 1 | `docs` | `proviziona-docs` | Documenta o que foi pedido e commita |
+| 2 | `testes` | `proviziona-testes` | Cria os testes, confirma que falham e commita |
+| 3 | `dev` | `proviziona-dev` | Implementa até os testes passarem, commita e abre o PR |
+| 4 | `revisao` | `proviziona-revisao` | Comenta erros e divergências entre código e documentação |
+| 4 | `acessibilidade` | `proviziona-acessibilidade` | Comenta o que a verificação automática não avalia, quando há mudança de tela |
+| 4 | `seguranca` | `proviziona-seguranca` | Comenta riscos no código e nas dependências |
+| 5 | Felipe | — | Aprova e faz o merge |
+
+- As etapas seguem essa ordem; as três revisões da etapa 4 podem ocorrer ao mesmo tempo.
+- Cada papel commita somente a própria etapa. Se uma revisão pedir mudança, quem corrige é o papel responsável pelo arquivo: `docs`, `testes` ou `dev`.
+- Se o código não corresponder à documentação, o fluxo volta à etapa 1.
+- Todo PR leva as labels corretas e o Felipe como revisor.
+- Os agentes comentam, mas não aprovam PRs, não fazem merge e não enviam commits para a `main`.
+- A `ScriptPlayerAgent` cuida das issues, dos PRs só de documentação, dos PRs do Dependabot e das mudanças em `.github/workflows`.
+
+As permissões de cada app estão em [`manifestos/`](manifestos). Nenhum app tem acesso a administração, segredos ou workflows.
+
+## Criar os apps
+
+É preciso ser dono da organização e ter o Docker em execução. Nada é instalado no computador.
+
+1. Na raiz do repositório, executar:
+
+   ```bash
+   tools/agentes/criar-apps.sh
+   ```
+
+2. Abrir <http://localhost:8765> no navegador em que a conta dona da organização está conectada.
+3. Em cada papel, clicar em **Criar app**. O GitHub abre com o nome preenchido; confirmar em **Create GitHub App**.
+4. O navegador volta à página local, e a chave privada é salva automaticamente.
+5. Clicar em **Instalar**, escolher a organização Proviziona, marcar **Only select repositories**, selecionar somente `proviziona` e confirmar.
+6. Voltar à página local e atualizá-la. O papel deve aparecer como **Pronto**.
+7. Repetir para os seis papéis e encerrar o script com `Ctrl+C`.
+
+A página acusa um app instalado em repositórios a mais ou com permissões diferentes das do manifesto. O avatar de cada app pode ser alterado depois, nas configurações dele.
+
+A volta do GitHub para a página local precisa acontecer em até uma hora. Se a chave não for salva, recarregar a página de retorno.
+
+### Se a página local não funcionar
+
+1. Criar o app em **Proviziona > Settings > Developer settings > GitHub Apps > New GitHub App**, com o nome e as permissões do manifesto, **Webhook > Active** desmarcado e **Only on this account**.
+2. Em **Private keys**, gerar a chave e movê-la:
+
+   ```bash
+   mkdir -p -m 700 ~/.config/proviziona/agentes
+   mv ~/Downloads/ARQUIVO.pem ~/.config/proviziona/agentes/PAPEL.pem
+   chmod 600 ~/.config/proviziona/agentes/PAPEL.pem
+   ```
+
+3. Registrar o App ID e o nome da URL do app em `~/.config/proviziona/agentes/apps.json`:
+
+   ```json
+   { "docs": { "id": 123456, "slug": "proviziona-docs" } }
+   ```
+
+## Chaves
+
+| Arquivo em `~/.config/proviziona/agentes/` | Conteúdo | Acesso |
+|---|---|---|
+| `PAPEL.pem` | Chave privada do app | Somente o usuário (`600`) |
+| `apps.json` | App ID e nome de cada app; não é segredo | Somente o usuário (`600`) |
+
+- As chaves nunca vão para repositório, issue, log ou chat.
+- A chave só gera tokens, que expiram em uma hora e valem só para `proviziona`. Os agentes recebem o token, não a chave.
+- Se uma chave vazar, apagá-la em **Private keys** na página do app, gerar outra e substituir o arquivo.
+- Para usar outra pasta, definir `PROVIZIONA_AGENTES_DIR`.
+
+## Agir como um papel
+
+```bash
+tools/agentes/agente.sh PAPEL COMANDO [ARGUMENTOS]
+```
+
+Exemplos, a partir da worktree da tarefa:
+
+```bash
+tools/agentes/agente.sh docs git commit -m "docs: descreve o ciclo"
+tools/agentes/agente.sh docs git push origin feat/ciclo
+tools/agentes/agente.sh dev gh pr create --title "feat: adiciona ciclo" --body-file pr.md --label enhancement
+tools/agentes/agente.sh dev gh api repos/Proviziona/proviziona/pulls/NUMERO/requested_reviewers -f 'reviewers[]=Felipe-Cavalca'
+tools/agentes/agente.sh acessibilidade gh pr review NUMERO --comment --body-file revisao.md
+```
+
+O script gera o token em Docker e define o autor e a credencial somente para o comando executado. O Git global e a conta ativa do `gh` não mudam. Ele recusa aprovação, merge e envio para a `main`; isso evita enganos, mas a barreira real é a proteção da branch.
+
+## Filtrar por papel
+
+- Commits: `git log --author='proviziona-testes'`.
+- Pull requests: `author:app/proviziona-dev` na busca do GitHub.
+- Comentários e revisões aparecem com o nome e o avatar do app.
+
+## CLA
+
+Quando o CLA Assistant for ativado, incluir na lista de dispensados `proviziona-docs[bot]`, `proviziona-testes[bot]` e `proviziona-dev[bot]`, que são os papéis que fazem commits.
+
+## Testes
+
+```bash
+docker run --rm -v "$PWD/tools/agentes:/app:ro" -w /app node:22-bookworm-slim node --test 'tests/*.test.mjs'
+```
+
+O GitHub é simulado nos testes; nenhum app é criado.
