@@ -1,0 +1,17 @@
+{
+  "name": "proviziona-docs",
+  "url": "https://github.com/Proviziona/proviziona",
+  "description": "Agente do Proviziona: Documentação. Documenta o que foi pedido, antes dos testes e do código.",
+  "public": false,
+  "hook_attributes": {
+    "url": "https://github.com/Proviziona/proviziona",
+    "active": false
+  },
+  "default_events": [],
+  "default_permissions": {
+    "metadata": "read",
+    "contents": "write",
+    "issues": "read",
+    "pull_requests": "read"
+  }
+}

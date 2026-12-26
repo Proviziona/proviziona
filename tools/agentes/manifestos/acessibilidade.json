@@ -1,0 +1,17 @@
+{
+  "name": "proviziona-acessibilidade",
+  "url": "https://github.com/Proviziona/proviziona",
+  "description": "Agente do Proviziona: Acessibilidade. Comenta problemas de acessibilidade que a verificação automática não avalia.",
+  "public": false,
+  "hook_attributes": {
+    "url": "https://github.com/Proviziona/proviziona",
+    "active": false
+  },
+  "default_events": [],
+  "default_permissions": {
+    "metadata": "read",
+    "contents": "read",
+    "pull_requests": "write",
+    "checks": "read"
+  }
+}
