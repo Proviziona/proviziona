@@ -35,3 +35,12 @@ jobs:
               npm ci
               npm run check
             '
+
+      - name: Verificar acessibilidade no Docker
+        run: |
+          versao=$(node -p "require('./apps/web/package.json').devDependencies['@playwright/test']")
+          docker run --rm --ipc=host \
+            --volume "${{ github.workspace }}/apps/web:/app" \
+            --workdir /app \
+            "mcr.microsoft.com/playwright:v${versao}-noble" \
+            npm run test:a11y
