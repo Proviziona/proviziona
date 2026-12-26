@@ -28,7 +28,7 @@ jobs:
       - name: Executar verificações no Docker
         run: |
           docker run --rm \
-            --volume "${{ github.workspace }}/app:/app" \
+            --volume "${{ github.workspace }}/apps/web:/app" \
             --workdir /app \
             node:22-bookworm-slim \
             sh -euc '
