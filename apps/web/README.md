@@ -7,8 +7,9 @@ conexão com o servidor é necessária.
 ## Modelo de acesso
 
 O aplicativo local é gratuito e completo. Conta, sincronização e uso em
-múltiplos dispositivos dependem de um plano pago e são opcionais. Os níveis e
-limites dos planos ainda serão definidos.
+múltiplos dispositivos são opcionais: dependem de um plano pago na nuvem oficial
+e são gratuitos no self-host. Os níveis e limites dos planos ainda serão
+definidos.
 
 Ao cancelar o plano, o usuário perde somente os serviços de nuvem. Seus dados
 locais e todas as funções locais permanecem disponíveis integralmente.
@@ -18,8 +19,8 @@ locais e todas as funções locais permanecem disponíveis integralmente.
 Todos os comandos devem ser executados em container:
 
 ```sh
-docker run --rm -v "${PWD}/app:/app" -w /app node:22-alpine npm ci
-docker run --rm -v "${PWD}/app:/app" -w /app node:22-alpine npm run check
+docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm ci
+docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run check
 ```
 
 `npm run check` executa lint, verificação de tipos, testes e build.
