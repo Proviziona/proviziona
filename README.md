@@ -15,7 +15,7 @@ O projeto está em fase inicial. Este repositório contém a fundação técnica
 - **Local-first e offline-first:** o aplicativo deve funcionar normalmente sem internet.
 - **Dados sob controle do usuário:** exportação e self-host fazem parte do produto.
 - **Grátis de verdade:** as funções principais e o uso local não terão limitações artificiais.
-- **Uma API, duas opções:** Proviziona Cloud e servidores self-hosted usarão o mesmo protocolo de sincronização.
+- **Uma API, duas opções:** Proviziona Cloud e servidores self-hosted usarão a mesma API; o self-host é gratuito.
 - **Nuvem opcional:** a cobrança será pela infraestrutura e pela comodidade, não pelo acesso aos próprios dados.
 
 > **O software é o produto. A nuvem é um serviço.**
@@ -57,7 +57,7 @@ flowchart TD
     D --> E["Banco SQL do servidor"]
 ```
 
-- **Aplicativo:** HTML, CSS, TypeScript, Vite e Capacitor.
+- **Aplicativo:** HTML, CSS, TypeScript e Vite, com desktop em Tauri e mobile em Capacitor a partir do mesmo código.
 - **Persistência local:** SQLite.
 - **Servidor:** PHP com o [framework Elavora](https://github.com/Elavora).
 - **Base da API:** [Elavora API Skeleton](https://github.com/Elavora/api-skeleton).
@@ -68,10 +68,10 @@ Veja [a arquitetura inicial](docs/architecture.md) e [o roteiro do projeto](docs
 ## Estrutura do monorepo
 
 ```text
-app/       Aplicativo local-first
-server/    API e sincronização em PHP/Elavora
-docs/      Decisões, arquitetura e documentação
-docker/    Infraestrutura para self-host
+apps/web/           Aplicativo local-first
+server/             API em PHP/Elavora, comum à nuvem e ao self-host
+infra/self-host/    Infraestrutura para self-host
+docs/               Decisões, arquitetura e documentação
 ```
 
 As pastas ainda são pontos de partida e receberão os respectivos projetos nas primeiras etapas de desenvolvimento.

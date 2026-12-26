@@ -7,9 +7,10 @@ Este documento registra a direção do projeto. Ele não congela detalhes que ai
 - funcionar integralmente offline, sem conexão com qualquer servidor;
 - operar sem conexão;
 - manter os dados financeiros acessíveis no dispositivo;
-- oferecer sincronização opt-in apenas para usuários com um plano pago que inclua nuvem;
+- oferecer sincronização opt-in, paga na nuvem oficial e gratuita no self-host;
 - sincronizar múltiplos dispositivos de forma idempotente quando o recurso estiver habilitado;
-- usar o mesmo protocolo na nuvem oficial e no self-host;
+- usar a mesma API e o mesmo protocolo na nuvem oficial e no self-host;
+- atender web e desktop com o mesmo código de aplicativo;
 - preservar histórico e autoria das movimentações.
 
 ## Componentes
@@ -17,20 +18,64 @@ Este documento registra a direção do projeto. Ele não congela detalhes que ai
 ```mermaid
 flowchart TD
     A["Aplicativo"] --> B["SQLite local"]
-    B -. "Plano pago com nuvem e opt-in" .-> C["Fila local de operações"]
-    C -.-> D["API de sincronização"]
+    B -. "Opt-in: nuvem paga ou self-host" .-> C["Log de mudanças do dispositivo"]
+    C -.-> D["API PHP/Elavora"]
     D --> E["Banco SQL"]
+    F["Assistente de IA"] -. "MCP" .-> D
+    G["Open Finance"] -.-> D
 ```
 
 O SQLite atende imediatamente às operações do usuário e é a fonte operacional do aplicativo. Todas as funções locais devem continuar disponíveis sem conta, plano ou conexão com o servidor. A rede não participa do caminho crítico da interface nem é requisito para ler ou alterar os dados locais.
 
-O servidor só participa quando o usuário possui um plano pago com direito à nuvem e ativa voluntariamente a sincronização. Nesse modo, ele autentica dispositivos, recebe operações, evita duplicatas e devolve alterações ainda não conhecidas pelo cliente.
+O servidor só participa quando o usuário ativa voluntariamente um recurso que depende dele, na nuvem oficial, com plano pago, ou em um servidor próprio. Na sincronização, ele autentica dispositivos, recebe operações, evita duplicatas e devolve alterações ainda não conhecidas pelo cliente.
+
+### Tecnologias
+
+- **Aplicativo:** um único código web em TypeScript, usado no navegador e nas distribuições nativas.
+- **Desktop:** Tauri, empacotando esse mesmo código web.
+- **Mobile:** Capacitor, como já planejado; as plataformas ainda serão definidas.
+- **Servidor:** PHP com o framework Elavora. A nuvem oficial e o self-host executam a mesma API.
+
+## Estrutura de pastas
+
+```text
+apps/
+  web/          Aplicativo local-first, base de todas as distribuições
+  desktop/      Shell Tauri (previsto; ainda não existe)
+server/         API PHP/Elavora, comum à nuvem oficial e ao self-host
+infra/
+  self-host/    Infraestrutura para executar o servidor por conta própria
+docs/           Decisões, arquitetura e roteiro
+```
+
+- `apps/` reúne o que roda no dispositivo do usuário; `server/`, o que roda no servidor; `infra/`, como o servidor é distribuído e operado.
+- Os shells nativos ficam em pastas próprias de `apps/` e não duplicam telas nem regras de domínio.
+- Pastas previstas só são criadas junto com o primeiro código.
+
+Dentro de `apps/web/src`, as dependências apontam para o domínio:
+
+```text
+domain/         Entidades e regras, sem dependência de interface, banco ou rede
+application/    Casos de uso e contratos de repositório
+infra/          Implementações dos contratos, como a persistência local
+ui/             Interface do usuário
+```
 
 ## Modelo de acesso
 
-O aplicativo local é gratuito e completo. Conta, sincronização e uso em múltiplos dispositivos são serviços de nuvem e dependem de um plano pago.
+O aplicativo local é gratuito e completo. É pago, na nuvem oficial, somente o que precisa de servidor. O self-host é gratuito.
 
-O cancelamento do plano encerra os serviços de nuvem, mas não remove, bloqueia nem limita os dados e as funções locais. Os níveis, limites e demais condições dos planos serão definidos futuramente. Esta decisão não estabelece condição comercial para self-host.
+| Recurso | App local | Nuvem oficial | Self-host |
+|---|---|---|---|
+| Funções locais | Grátis | Grátis | Grátis |
+| Sincronização entre dispositivos | — | Pago | Grátis |
+| Orçamento compartilhado | — | Pago | Grátis |
+| MCP para conectar IA ao orçamento | — | Pago | Grátis |
+| Importação via Open Finance | — | Pago | A definir |
+
+A disponibilidade do Open Finance no self-host está em aberto porque depende de credenciais e contratos com terceiros.
+
+O cancelamento do plano encerra os serviços de nuvem, mas não remove, bloqueia nem limita os dados e as funções locais. Os níveis, limites e demais condições dos planos serão definidos futuramente.
 
 ## Modelo de domínio
 
@@ -49,10 +94,12 @@ Registra aportes, retiradas, ajustes e consumo do valor provisionado. O saldo é
 ## Diretrizes de sincronização
 
 - a sincronização deve ser opt-in e permanecer desativada por padrão;
-- conta, sincronização e múltiplos dispositivos devem exigir um plano pago ativo;
+- na nuvem oficial, conta, sincronização e múltiplos dispositivos exigem um plano pago ativo; no self-host, não;
 - o cancelamento do plano não pode apagar nem restringir dados ou funções locais;
 - indisponibilidade, remoção ou ausência do servidor não pode bloquear funções locais;
-- identificadores devem ser gerados no cliente;
+- todo registro usa UUID gerado no cliente;
+- cada dispositivo mantém um log das próprias mudanças, e o servidor troca esses logs entre os dispositivos;
+- CRDT só será adotado se houver conflitos reais que essa abordagem não resolva;
 - toda operação enviada deve possuir uma chave idempotente;
 - repetir uma requisição não pode duplicar uma movimentação;
 - exclusões relevantes devem ser representadas por tombstones ou eventos equivalentes;
@@ -62,16 +109,18 @@ Registra aportes, retiradas, ajustes e consumo do valor provisionado. O saldo é
 
 ## Limites de confiança
 
-O banco local é a fonte operacional para a experiência do usuário. O servidor é apenas a fonte compartilhada para sincronização entre dispositivos habilitados e nunca substitui a capacidade local de operar offline.
+O banco local é a fonte operacional para a experiência do usuário. O servidor é apenas a fonte compartilhada para os recursos que dependem dele e nunca substitui a capacidade local de operar offline.
 
 Autenticação, permissões de conta e associação de dispositivos pertencem ao servidor. Regras de domínio que possam ser executadas localmente não devem depender da nuvem.
 
 ## Decisões ainda abertas
 
 - PostgreSQL ou MySQL como banco inicial do servidor;
-- formato final do log de operações;
+- formato final do log de mudanças;
 - política detalhada de resolução de conflitos;
 - criptografia adicional de dados sincronizados;
-- estratégia de migração do banco local e do protocolo.
+- estratégia de migração do banco local e do protocolo;
+- disponibilidade do Open Finance no self-host;
+- plataformas móveis.
 
 Essas decisões devem ser registradas conforme forem implementadas e testadas.

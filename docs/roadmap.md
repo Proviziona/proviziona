@@ -4,6 +4,7 @@ O roteiro descreve ordem, não datas.
 
 ## 1. Fundação
 
+- organizar o monorepo conforme a [estrutura de pastas](architecture.md#estrutura-de-pastas);
 - definir modelo de provisionamentos, ciclos e movimentações;
 - criar scaffold do aplicativo;
 - incorporar o Elavora API Skeleton ao servidor;
@@ -22,7 +23,9 @@ O roteiro descreve ordem, não datas.
 
 ## 3. Sincronização
 
-- disponibilizar conta, sincronização e múltiplos dispositivos somente mediante plano pago e opt-in;
+- disponibilizar conta, sincronização e múltiplos dispositivos somente por opt-in, com plano pago na nuvem oficial e sem custo no self-host;
+- usar UUID em todo registro e um log de mudanças por dispositivo, trocado pelo servidor;
+- adotar CRDT somente se surgirem conflitos reais que o log não resolva;
 - preservar o funcionamento local quando a sincronização estiver desativada ou indisponível;
 - garantir que o cancelamento preserve integralmente os dados e o uso locais;
 - definir e versionar o protocolo;
@@ -35,14 +38,23 @@ O roteiro descreve ordem, não datas.
 - publicar imagens de contêiner;
 - fornecer `docker compose up -d`;
 - documentar instalação, atualização, backup e restauração;
-- permitir configurar no aplicativo a URL do servidor.
+- permitir configurar no aplicativo a URL do servidor;
+- manter o self-host gratuito, com a mesma API da nuvem oficial e com o MCP.
 
 ## 5. Proviziona Cloud
 
 - operar o mesmo servidor do self-host;
 - automatizar infraestrutura, backups e atualizações;
+- cobrar pelo que depende do servidor: sincronização, orçamento compartilhado, MCP e Open Finance;
 - definir níveis e limites dos planos pagos;
 - manter o aplicativo local completo e gratuito;
 - remover apenas os serviços de nuvem após o cancelamento, preservando dados e uso locais.
+
+## Sem ordem definida
+
+- app desktop com Tauri, a partir do mesmo código web;
+- orçamento compartilhado entre pessoas;
+- servidor MCP para conectar assistentes de IA ao orçamento, na nuvem oficial e no self-host;
+- importação de transações via Open Finance.
 
 Itens podem mudar conforme o uso real mostrar prioridades melhores.
