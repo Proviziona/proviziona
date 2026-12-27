@@ -107,6 +107,42 @@ describe('interface do aplicativo', () => {
     expect(obter<HTMLInputElement>('input[name="dataAlvo"]').value).toBe('');
   });
 
+  it('limpa e reescreve um erro repetido, para que seja anunciado', async () => {
+    await montarApp(raiz, service);
+    preencher('input[name="nome"]', 'IPVA');
+    preencher('input[name="valor"]', 'abc');
+    preencher('input[name="dataAlvo"]', '2027-01-15');
+    const erro = 'Informe um valor monetário válido.';
+    await enviar();
+    expect(obter('#mensagem').textContent).toBe(erro);
+
+    const textos: string[] = [];
+    const observador = new MutationObserver((mudancas) => {
+      for (const { addedNodes } of mudancas) {
+        textos.push(addedNodes[0]?.textContent ?? '');
+      }
+    });
+    observador.observe(obter('#mensagem'), { childList: true });
+    await enviar();
+    observador.disconnect();
+
+    expect(textos).toEqual(['', erro]);
+  });
+
+  it('avisa quando não consegue salvar', async () => {
+    vi.spyOn(repository, 'salvar').mockRejectedValue(new Error('disco cheio'));
+    await montarApp(raiz, service);
+    preencher('input[name="nome"]', 'IPVA');
+    preencher('input[name="valor"]', '1500,00');
+    preencher('input[name="dataAlvo"]', '2027-01-15');
+
+    await enviar();
+
+    expect(obter('#mensagem').textContent).toBe(
+      'Não foi possível salvar no dispositivo.',
+    );
+  });
+
   it('não mostra letras digitadas no valor alvo', async () => {
     await montarApp(raiz, service);
     const valor = obter<HTMLInputElement>('input[name="valor"]');
