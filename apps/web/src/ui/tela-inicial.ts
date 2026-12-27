@@ -20,7 +20,7 @@ export function mostrarTelaInicial(
           <div class="inicial-grafico" role="img" aria-label="Dez colunas crescentes, de março a dezembro: o valor guardado chega a R$&nbsp;1.200">
             ${'<span></span>'.repeat(COLUNAS_DO_EXEMPLO)}
           </div>
-          <div class="inicial-meses inicial-legenda"><span>março</span><span>dezembro</span></div>
+          <div class="inicial-meses inicial-legenda" aria-hidden="true"><span>março</span><span>dezembro</span></div>
         </div>
       </section>
 
