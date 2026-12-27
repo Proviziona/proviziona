@@ -17,6 +17,7 @@ class RepositoryEmMemoria implements ProvisionamentoRepository {
 }
 
 const BOTAO_INICIAL = 'Criar meu primeiro plano';
+const LISTA_VAZIA = 'Você ainda não criou nenhum provisionamento.';
 
 describe('interface do aplicativo', () => {
   let raiz: HTMLDivElement;
@@ -63,9 +64,7 @@ describe('interface do aplicativo', () => {
     expect(botao(BOTAO_INICIAL)).toBeUndefined();
     expect(raiz.querySelectorAll('h1')).toHaveLength(1);
     expect(document.activeElement).toBe(obter('input[name="nome"]'));
-    expect(raiz.textContent).toContain(
-      'Você ainda não criou nenhum provisionamento.',
-    );
+    expect(raiz.textContent).toContain(LISTA_VAZIA);
     expect(repository.itens).toHaveLength(0);
   });
 
@@ -102,6 +101,8 @@ describe('interface do aplicativo', () => {
 
     expect(cadastro()).not.toBeNull();
     expect(botao(BOTAO_INICIAL)).toBeUndefined();
+    expect(raiz.textContent).toContain('Seus provisionamentos');
+    expect(raiz.textContent).not.toContain(LISTA_VAZIA);
   });
 
   it('cria e lista um provisionamento pelo formulário', async () => {
@@ -152,6 +153,74 @@ describe('interface do aplicativo', () => {
     expect(valor.value).toBe('');
   });
 
+  it('limpa o nome e a data depois de criar', async () => {
+    await abrirCadastro();
+    preencher('input[name="nome"]', 'IPVA');
+    preencher('input[name="valor"]', '1500,00');
+    preencher('input[name="dataAlvo"]', '2027-01-15');
+
+    await enviar();
+
+    expect(repository.itens).toHaveLength(1);
+    expect(obter<HTMLInputElement>('input[name="nome"]').value).toBe('');
+    expect(obter<HTMLInputElement>('input[name="dataAlvo"]').value).toBe('');
+  });
+
+  it('limpa e reescreve um erro repetido, para que seja anunciado', async () => {
+    await abrirCadastro();
+    preencher('input[name="nome"]', 'IPVA');
+    preencher('input[name="valor"]', 'abc');
+    preencher('input[name="dataAlvo"]', '2027-01-15');
+    const erro = 'Informe um valor monetário válido.';
+    await enviar();
+    expect(obter('#mensagem').textContent).toBe(erro);
+
+    const textos: string[] = [];
+    const observador = new MutationObserver((mudancas) => {
+      for (const { addedNodes } of mudancas) {
+        textos.push(addedNodes[0]?.textContent ?? '');
+      }
+    });
+    observador.observe(obter('#mensagem'), { childList: true });
+    await enviar();
+    observador.disconnect();
+
+    expect(textos).toEqual(['', erro]);
+  });
+
+  it('avisa quando não consegue salvar', async () => {
+    vi.spyOn(repository, 'salvar').mockRejectedValue(new Error('disco cheio'));
+    await abrirCadastro();
+    preencher('input[name="nome"]', 'IPVA');
+    preencher('input[name="valor"]', '1500,00');
+    preencher('input[name="dataAlvo"]', '2027-01-15');
+
+    await enviar();
+
+    expect(obter('#mensagem').textContent).toBe(
+      'Não foi possível salvar no dispositivo.',
+    );
+  });
+
+  it('não mostra a lista como vazia antes da primeira leitura', async () => {
+    let concluirLeitura = (): void => {};
+    vi.spyOn(repository, 'listar').mockReturnValue(
+      new Promise((resolve) => {
+        concluirLeitura = () => resolve([]);
+      }),
+    );
+
+    const montagem = montarApp(raiz, service);
+    await aguardarMicrotarefas();
+    // Sem a leitura, ainda não há como escolher entre a tela inicial e a lista.
+    expect(raiz.textContent).toBe('');
+
+    concluirLeitura();
+    await montagem;
+    await tocarNoBotaoInicial();
+    expect(raiz.textContent).toContain(LISTA_VAZIA);
+  });
+
   it('não mostra letras digitadas no valor alvo', async () => {
     await abrirCadastro();
     const valor = obter<HTMLInputElement>('input[name="valor"]');
@@ -163,6 +232,10 @@ describe('interface do aplicativo', () => {
 
   async function abrirCadastro(): Promise<void> {
     await montarApp(raiz, service);
+    await tocarNoBotaoInicial();
+  }
+
+  async function tocarNoBotaoInicial(): Promise<void> {
     const inicial = botao(BOTAO_INICIAL);
     if (!inicial) throw new Error(`Botão ausente no teste: ${BOTAO_INICIAL}`);
     inicial.click();
@@ -177,6 +250,13 @@ describe('interface do aplicativo', () => {
 
   function cadastro(): Element | null {
     return raiz.querySelector('form');
+  }
+
+  async function enviar(): Promise<void> {
+    obter<HTMLFormElement>('#form-provisionamento').dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await aguardarMicrotarefas();
   }
 
   function preencher(seletor: string, valor: string): void {

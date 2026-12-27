@@ -7,6 +7,8 @@ import {
 } from '../domain/provisionamento';
 import CampoValorAlvo from './CampoValorAlvo.vue';
 
+const AVISO_COLAGEM = 'Valor alvo: o texto colado não é um valor válido.';
+
 const props = defineProps<{
   service: ProvisionamentoService;
   atualizarLista: () => Promise<void>;
@@ -23,10 +25,23 @@ onMounted(() => {
   if (props.focarNome) campoNome.value?.focus();
 });
 
-async function enviar(): Promise<void> {
-  // Limpa a mensagem na tela antes de repeti-la, para que seja anunciada de novo.
+/** Limpa a mensagem na tela, para que a mesma seja anunciada de novo. */
+async function limparMensagem(): Promise<void> {
   mensagem.value = '';
   await nextTick();
+}
+
+async function avisarColagemRecusada(): Promise<void> {
+  await limparMensagem();
+  mensagem.value = AVISO_COLAGEM;
+}
+
+function limparAvisoDeColagem(): void {
+  if (mensagem.value === AVISO_COLAGEM) mensagem.value = '';
+}
+
+async function enviar(): Promise<void> {
+  await limparMensagem();
 
   try {
     await props.service.criar({
@@ -64,7 +79,11 @@ async function enviar(): Promise<void> {
         />
       </label>
       <div class="campos-linha">
-        <CampoValorAlvo v-model="valor" />
+        <CampoValorAlvo
+          v-model="valor"
+          @edicao-aceita="limparAvisoDeColagem"
+          @colagem-recusada="avisarColagemRecusada"
+        />
         <label>
           Data alvo
           <input v-model="dataAlvo" name="dataAlvo" required type="date" />
