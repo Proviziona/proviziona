@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -19,6 +20,10 @@ final class ServerFoundationTest extends TestCase
         'DB_USERNAME' => 'usuario-de-teste',
         'DB_PASSWORD' => 'senha-de-teste',
     ];
+
+    // Todos os tipos de caractere permitidos, com o tamanho maximo: 128.
+    private const string LONGEST_REQUEST_ID = 'Pedido_1.a-b-------------------------------------------------'
+        . '-------------------------------------------------------------------';
 
     public function testHealthDoesNotDependOnTheConfiguredDatabase(): void
     {
@@ -64,6 +69,42 @@ final class ServerFoundationTest extends TestCase
         self::assertStringNotContainsString('senha-de-teste', $result['body'] . $result['stdout']);
     }
 
+    #[TestWith(["\xff"], 'UTF-8 invalido')]
+    #[TestWith(['com espaco'], 'caractere nao permitido')]
+    #[TestWith([self::LONGEST_REQUEST_ID . 'a'], 'mais de 128 caracteres')]
+    public function testInvalidRequestIdIsReplaced(string $requestId): void
+    {
+        $result = $this->handle('/nao-existe', requestId: $requestId);
+
+        self::assertSame(404, $result['status']);
+        $this->assertGeneratedRequestId($requestId, $result['body']);
+    }
+
+    public function testInvalidRequestIdDoesNotHideTheErrorFromTheLog(): void
+    {
+        $result = $this->handle('/teste/erro', requestId: "\xff");
+
+        self::assertSame(500, $result['status']);
+        $this->assertGeneratedRequestId("\xff", $result['body']);
+        $this->assertErrorLogged($result, 'LogicException');
+    }
+
+    public function testValidRequestIdIsKept(): void
+    {
+        $result = $this->handle('/teste/erro', requestId: self::LONGEST_REQUEST_ID);
+
+        self::assertSame(self::LONGEST_REQUEST_ID, $this->decode($result['body'])['request_id']);
+        $this->assertErrorLogged($result, 'LogicException');
+    }
+
+    private function assertGeneratedRequestId(string $received, string $body): void
+    {
+        $requestId = $this->decode($body)['request_id'];
+
+        self::assertNotSame($received, $requestId);
+        self::assertMatchesRegularExpression('/^[A-Za-z0-9._-]{1,128}$/D', $requestId);
+    }
+
     /**
      * O log tem uma entrada JSON por linha. A do erro traz a classe da excecao
      * e o request_id da resposta, para que a pessoa encontre o motivo.
@@ -96,13 +137,19 @@ final class ServerFoundationTest extends TestCase
      *
      * @return array{status: int, body: string, database: bool, stdout: string}
      */
-    private function handle(string $path, array $environment = []): array
+    private function handle(string $path, array $environment = [], ?string $requestId = null): array
     {
         $resultFile = (string) tempnam(sys_get_temp_dir(), 'servidor-');
 
         try {
             $process = proc_open(
-                [PHP_BINARY, __DIR__ . '/Fixtures/handle-request.php', $path, $resultFile],
+                [
+                    PHP_BINARY,
+                    __DIR__ . '/Fixtures/handle-request.php',
+                    $path,
+                    $resultFile,
+                    ...($requestId === null ? [] : [$requestId]),
+                ],
                 [1 => ['pipe', 'w'], 2 => ['redirect', 1]],
                 $pipes,
                 env_vars: $environment,
