@@ -475,3 +475,26 @@ for (const { envio, enviar } of [
     });
   }
 }
+
+for (const { trecho, fim } of [
+  { trecho: 'todo o valor', fim: 8 },
+  { trecho: 'parte do valor', fim: 3 },
+]) {
+  test(`composição cancelada sobre ${trecho} não altera o campo`, async ({
+    page,
+  }) => {
+    await page.keyboard.type('150000');
+    await campo(page).evaluate(
+      (input: HTMLInputElement, f) => input.setSelectionRange(0, f),
+      fim,
+    );
+    const compor = await iniciarComposicao(page);
+    await compor('7');
+    await expect(campo(page)).not.toHaveValue('1.500,00');
+
+    await compor('');
+
+    await expect(campo(page)).toHaveValue('1.500,00');
+    await expect(page.getByRole('status')).toHaveText('');
+  });
+}
