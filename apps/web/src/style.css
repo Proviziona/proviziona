@@ -345,7 +345,7 @@ button:hover {
     border-radius: 8px 8px 0 0;
   }
   .inicial-titulo {
-    font-size: 3.25rem;
+    font-size: clamp(2.25rem, 5vw - 0.625rem, 3.25rem);
   }
   .inicial-texto {
     font-size: 1.1875rem;
