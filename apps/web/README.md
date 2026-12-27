@@ -27,9 +27,37 @@ docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run check
 verificação de tipos, testes e build. Para na primeira falha.
 
 O projeto instala duas versões do TypeScript: `@typescript/native` é o TypeScript 7
-e fornece o comando `tsc`; `typescript` é a versão 6, usada só pelo
-`typescript-eslint`, que ainda não aceita a 7 como pacote principal. Quando
-aceitar, basta voltar a uma única dependência `typescript`.
+e fornece o comando `tsc`; `typescript` é a versão 6, usada pelo
+`typescript-eslint` e pelo `vue-tsc`, que ainda não aceitam a 7 como pacote
+principal. Quando os dois aceitarem, basta voltar a uma única dependência `typescript`.
+
+## Telas
+
+As telas são componentes Vue em `src/ui`, em arquivos `.vue` com `<script setup lang="ts">`. O motivo e os limites estão na [arquitetura](../../docs/architecture.md#telas-em-vue).
+
+- `montarApp(elemento, service)`, em `src/ui/app.ts`, continua sendo a entrada: monta as telas no elemento e recebe o serviço pronto.
+- `npm run typecheck` e `npm run build` usam o `vue-tsc`, que verifica os tipos também dentro dos `.vue`.
+- O lint reprova HTML em string em `src/`, inclusive nos `.vue`: `innerHTML`, `outerHTML`, `insertAdjacentHTML` e `v-html`. Para mostrar um texto, use `{{ }}`, que o Vue já escapa.
+
+### Campo Valor alvo
+
+O campo aceita só números e mostra o valor formatado, sem o `R$`.
+
+| Ação                                                 | Resultado                                            |
+| ---------------------------------------------------- | ---------------------------------------------------- |
+| Digitar `150000`                                     | `1.500,00`: os centavos entram pela direita          |
+| Colar `1500`, `1500,00`, `1.500,00` ou `R$ 1.500,00` | `1.500,00`: o texto colado é lido como valor escrito |
+| Digitar letras ou colar texto sem número             | O campo não muda                                     |
+| Apagar ou corrigir no meio                           | O cursor não pula                                    |
+| Apagar tudo                                          | O campo fica vazio                                   |
+
+- No celular, o campo abre o teclado numérico.
+- O valor gravado, em centavos, é o mostrado no campo. Se um dígito ou uma colagem fizer o valor passar do maior inteiro seguro do JavaScript, a entrada é ignorada e o campo mantém o valor anterior.
+- Uma colagem que, sem o `R$` do início e os espaços, não é aceita por `converterValorParaCentavos` não altera o campo. Exemplos: `1.50.0`, `-5` e `abc 12`.
+- Colar um valor válido substitui todo o valor do campo e deixa o cursor no fim.
+- Backspace logo depois de um ponto ou vírgula apaga o dígito anterior; Delete logo antes apaga o dígito seguinte.
+- Digitar `0` mostra `0,00`. Apagar o último dígito diferente de zero, quando o resto é zero, deixa o campo vazio.
+- O domínio continua validando o valor no envio. `converterValorParaCentavos` aceita ponto de milhar bem formado, como `1.500` e `1.500,00`, e recusa o que for ambíguo ou inválido. `0.01` e `10.50` continuam aceitos, com o ponto como decimal.
 
 ## Telas
 

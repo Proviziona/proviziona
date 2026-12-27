@@ -20,10 +20,23 @@ Os apps cobrem somente o repositório `Proviziona/proviziona`. A `ScriptPlayerAg
 - Cada papel commita somente a própria etapa. Se uma revisão pedir mudança, quem corrige é o papel responsável pelo arquivo: `docs`, `testes` ou `dev`.
 - Se o código não corresponder à documentação, o fluxo volta à etapa 1.
 - Todo PR leva as labels corretas e o Felipe como revisor.
+- Toda issue e todo PR desenvolvidos pelos agentes têm a `ScriptPlayerAgent` como responsável (assignee).
+- Toda issue nasce com labels, milestone, Type, Priority e, quando houver, issue pai e bloqueios registrados em Relationships. O PR é ligado à issue em Development.
+- O status da issue acompanha o trabalho: Backlog para depois, Todo para o que já pode começar, In progress no desenvolvimento e In review quando o PR abre. Se o PR voltar para correção, a issue volta para In progress.
 - Os agentes comentam, mas não aprovam PRs, não fazem merge e não enviam commits para a `main`.
 - A `ScriptPlayerAgent` cuida das issues, dos PRs só de documentação, dos PRs do Dependabot e das mudanças em `.github/workflows`.
 
 As permissões de cada app estão em [`manifestos/`](manifestos). Nenhum app tem acesso a administração, segredos ou workflows.
+
+### Scripts antes de IA
+
+A regra vale para desenvolvimento, testes e análises. O objetivo é ter resultados sempre iguais e gastar menos tokens.
+
+- O que um script consegue fazer ou verificar fica com o script; as verificações rodam de preferência na CI.
+- Os agentes ficam com as decisões e o uso das ferramentas: escolher o que fazer, preencher o que é específico da tarefa e avaliar o que exige julgamento.
+- Os testes são scripts. Um agente pode escrever um teste, mas o resultado vem da execução dele, não da leitura do código.
+
+Hoje a CI verifica formatação, lint, tipos, testes, build e acessibilidade com o axe. As próximas verificações e os scripts de desenvolvimento estão propostos na [#142](https://github.com/Proviziona/proviziona/issues/142).
 
 ## Criar os apps
 

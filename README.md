@@ -58,7 +58,7 @@ flowchart TD
     D --> E["PostgreSQL do servidor"]
 ```
 
-- **Aplicativo:** HTML, CSS, TypeScript e Vite, com desktop em Tauri (Windows e Linux) e celular em Capacitor (Android; iOS no futuro) a partir do mesmo código.
+- **Aplicativo:** Vue, CSS, TypeScript e Vite, com desktop em Tauri (Windows e Linux) e celular em Capacitor (Android; iOS no futuro) a partir do mesmo código.
 - **Persistência local:** SQLite, somente no celular e no desktop.
 - **Servidor:** PHP com o [framework Elavora](https://github.com/Elavora) e PostgreSQL.
 - **Base da API:** [Elavora API Skeleton](https://github.com/Elavora/api-skeleton).
