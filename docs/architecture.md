@@ -82,7 +82,7 @@ As telas são montadas com componentes Vue 3. Decisão de 27/12/2026, registrada
 
 - **Motivo:** dividir as telas em componentes, não montar HTML em string e verificar os tipos também na tela.
 - **Limite:** o Vue fica em `ui/`. Domínio, serviço e repositório não dependem dele.
-- **Custo:** na avaliação, o JavaScript do app passou de 7 KB para 70 KB (28 KB compactado).
+- **Custo:** o JavaScript do app passou de 5,23 KB para 73,90 KB (compactado, de 2,33 KB para 29,10 KB).
 
 ## Modelo de acesso
 
