@@ -29,6 +29,11 @@ RUN if [ "$INSTALL_REDIS" = "1" ]; then \
         && docker-php-ext-install pdo_pgsql; \
     fi
 
+# Uma falha ao iniciar responde 500 e vai para o log, sem expor detalhes na
+# resposta nem os argumentos das funcoes no log.
+RUN printf '%s\n' 'display_errors=Off' 'log_errors=On' 'zend.exception_ignore_args=On' \
+        > /usr/local/etc/php/conf.d/erros.ini
+
 FROM runtime AS dependencies
 
 COPY --from=composer /usr/bin/composer /usr/bin/composer
@@ -43,7 +48,10 @@ FROM runtime
 COPY --from=dependencies /app/vendor ./vendor
 COPY . .
 
-RUN mkdir -p storage && chmod 775 storage
+# So storage/ aceita escrita da API, que nao roda como root.
+RUN mkdir -p storage && chown www-data:www-data storage
+
+USER www-data
 
 EXPOSE 8080
 
