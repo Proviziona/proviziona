@@ -118,11 +118,18 @@ A versão mínima do PostgreSQL será definida com o schema do servidor.
 
 ### Provisionamento
 
-Representa o objetivo contínuo, como IPVA, assinatura anual ou troca de equipamento.
+Representa o objetivo contínuo, como IPVA, assinatura anual ou troca de equipamento. Tem ID, nome e datas de registro. O valor-alvo e a data-alvo ficam no ciclo.
 
 ### Ciclo
 
 Representa uma ocorrência do objetivo, como `IPVA 2027` ou a renovação anual de uma assinatura.
+
+- Tem ID gerado no cliente, ID do provisionamento, nome, valor-alvo em centavos, data-alvo, indicação de recorrente e datas de registro.
+- Não tem intervalo de datas: só a data-alvo.
+- Um provisionamento pode ter mais de um ciclo aberto ao mesmo tempo.
+- A indicação de recorrente só fica registrada. Criar o próximo ciclo é da [#7](https://github.com/Proviziona/proviziona/issues/7), e concluir um ciclo, da [#95](https://github.com/Proviziona/proviziona/issues/95).
+
+Decisões de 26 e 27/12/2026, registradas na [#3](https://github.com/Proviziona/proviziona/issues/3).
 
 ### Movimentação
 

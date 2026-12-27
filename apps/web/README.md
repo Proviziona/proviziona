@@ -75,6 +75,15 @@ Aparece quando não há nenhum provisionamento. Com ao menos um, o app abre dire
 
 O componente fica em `src/ui/tela-inicial.ts`. O `src/ui/app.ts` decide qual tela mostrar.
 
+## Provisionamentos e ciclos
+
+O provisionamento é o objetivo, como IPVA. O ciclo é uma ocorrência dele, com valor-alvo e data-alvo. O modelo está na [arquitetura](../../docs/architecture.md#modelo-de-domínio).
+
+- O cadastro continua com Nome, Valor alvo e Data alvo. Ele cria o provisionamento e o primeiro ciclo juntos; se um falhar, nenhum é gravado.
+- O primeiro ciclo recebe o nome do provisionamento e não é recorrente.
+- A lista mostra o valor e a data de cada ciclo. Um provisionamento com mais de um ciclo aparece com todos eles.
+- Criar outros ciclos, mudar o nome deles e marcar a recorrência ainda não é possível pela tela. Isso entra com a [#8](https://github.com/Proviziona/proviziona/issues/8).
+
 ## Formatação
 
 O Prettier define o formato do código. Para formatar os arquivos, depois de `npm ci`:
@@ -125,6 +134,11 @@ docker run --rm --ipc=host -v "${PWD}/apps/web:/app" -w /app mcr.microsoft.com/p
 No navegador, os dados ficam no IndexedDB, no banco `proviziona-local`. A
 interface de repositório fica separada do domínio para permitir substituir a
 implementação sem alterar as regras da aplicação.
+
+Ao abrir um banco da versão anterior, em que o valor e a data ficavam no
+provisionamento, o app migra os dados: cada provisionamento mantém o ID e o nome
+e ganha um ciclo com o mesmo nome, valor e data, não recorrente. A migração é
+feita por inteiro ou não é feita: se falhar, os dados antigos ficam intactos.
 
 Para a futura distribuição nativa com Capacitor, deve ser criado um adaptador
 da mesma interface `ProvisionamentoRepository` usando SQLite. Essa integração
