@@ -6,7 +6,8 @@
     "require": {
         "php": ">=8.4",
         "elavora/api-database-postgresql": "^3.0",
-        "elavora/api-framework": "^6.0"
+        "elavora/api-framework": "^6.0",
+        "elavora/api-log-stdout": "^3.0"
     },
     "autoload": {
         "psr-4": {

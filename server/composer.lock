@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "084a30643c29c526b79d204ef5647090",
+    "content-hash": "9746930ebe51c6242c15fbfc4832213a",
     "packages": [
         {
             "name": "elavora/api-database-pdo",
@@ -147,6 +147,52 @@
                 "source": "https://github.com/Elavora/api-framework/tree/6.4.3"
             },
             "time": "2026-11-24T23:19:50+00:00"
+        },
+        {
+            "name": "elavora/api-log-stdout",
+            "version": "3.0.6",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Elavora/api-log-stdout.git",
+                "reference": "5f9dfcd859bc362709220ec00e6123ceed8a585d"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Elavora/api-log-stdout/zipball/5f9dfcd859bc362709220ec00e6123ceed8a585d",
+                "reference": "5f9dfcd859bc362709220ec00e6123ceed8a585d",
+                "shasum": ""
+            },
+            "require": {
+                "elavora/api-framework": "^4.1 || ^5.0 || ^6.0",
+                "php": ">=8.4"
+            },
+            "require-dev": {
+                "elavora/code-standards": "^2.0",
+                "phpstan/phpstan": "^2.2",
+                "phpunit/phpunit": "^10.5 || ^11.0 || ^12.0"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "3.0-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Elavora\\Api\\Extension\\LogStdout\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Logger opcional stdout/stderr para o framework Elavora",
+            "support": {
+                "issues": "https://github.com/Elavora/api-log-stdout/issues",
+                "source": "https://github.com/Elavora/api-log-stdout/tree/3.0.6"
+            },
+            "time": "2026-11-24T23:23:51+00:00",
+            "published-time": "2026-11-24T23:24:09+00:00"
         }
     ],
     "packages-dev": [
