@@ -25,6 +25,11 @@ docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run check
 
 `npm run check` executa lint, verificação de tipos, testes e build.
 
+O projeto instala duas versões do TypeScript: `@typescript/native` é o TypeScript 7
+e fornece o comando `tsc`; `typescript` é a versão 6, usada só pelo
+`typescript-eslint`, que ainda não aceita a 7 como pacote principal. Quando
+aceitar, basta voltar a uma única dependência `typescript`.
+
 ## Persistência
 
 No navegador, os dados ficam no IndexedDB, no banco `proviziona-local`. A
