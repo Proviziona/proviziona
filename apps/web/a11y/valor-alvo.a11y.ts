@@ -498,3 +498,64 @@ for (const { trecho, fim } of [
     await expect(page.getByRole('status')).toHaveText('');
   });
 }
+
+test('compor 1, 15, 150 e 1500 não repete dígitos', async ({ page }) => {
+  const compor = await iniciarComposicao(page);
+  const mostrados: string[] = [];
+  for (const texto of ['1', '15', '150', '1500']) {
+    await compor(texto);
+    mostrados.push(await campo(page).inputValue());
+  }
+  expect(mostrados).toEqual(['1', '15', '150', '1500']);
+
+  // Confirma a composição.
+  await page.keyboard.insertText('1500');
+  await expect(campo(page)).toHaveValue('15,00');
+});
+
+test('arrastar um trecho de dentro do campo não altera o valor', async ({
+  page,
+}) => {
+  await page.keyboard.type('123456789');
+  await expect(campo(page)).toHaveValue('1.234.567,89');
+  await campo(page).evaluate((input: HTMLInputElement) =>
+    input.setSelectionRange(0, 5),
+  );
+  const caixa = await campo(page).boundingBox();
+  if (!caixa) throw new Error('Campo sem posição na tela');
+  const y = caixa.y + caixa.height / 2;
+
+  await page.mouse.move(caixa.x + 25, y);
+  await page.mouse.down();
+  await page.mouse.move(caixa.x + caixa.width / 2, y, { steps: 5 });
+  await page.mouse.move(caixa.x + caixa.width - 10, y, { steps: 5 });
+  await page.mouse.up();
+
+  await expect(campo(page)).toHaveValue('1.234.567,89');
+  await expect(page.getByRole('status')).toHaveText('');
+});
+
+for (const { texto, mostrado, aviso } of [
+  { texto: '1500', mostrado: '1.500,00', aviso: '' },
+  { texto: 'abc', mostrado: '20,00', aviso: AVISO },
+]) {
+  // O Playwright não aciona a sugestão do teclado; o teste repete o evento dela.
+  test(`trocar o valor pela sugestão ${texto} mostra ${mostrado}`, async ({
+    page,
+  }) => {
+    await page.keyboard.type('2000');
+    await campo(page).evaluate((input: HTMLInputElement, data) => {
+      input.value = data;
+      input.dispatchEvent(
+        new InputEvent('input', {
+          data,
+          inputType: 'insertReplacementText',
+          bubbles: true,
+        }),
+      );
+    }, texto);
+
+    await expect(page.getByRole('status')).toHaveText(aviso);
+    await expect(campo(page)).toHaveValue(mostrado);
+  });
+}
