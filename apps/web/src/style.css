@@ -122,15 +122,19 @@ button:hover {
   list-style: none;
 }
 .provisionamento {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  gap: 10px;
   padding: 18px;
   border: 1px solid #d9d7ce;
   border-radius: 12px;
   background: #faf9f5;
 }
-.provisionamento div {
+.ciclo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ciclo div {
   display: grid;
   gap: 4px;
 }

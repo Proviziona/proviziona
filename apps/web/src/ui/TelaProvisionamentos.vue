@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { ProvisionamentoService } from '../application/provisionamento-service';
-import type { Provisionamento } from '../domain/provisionamento';
+import type { ProvisionamentoComCiclos } from '../domain/ciclo';
 import FormularioProvisionamento from './FormularioProvisionamento.vue';
 import ListaProvisionamentos from './ListaProvisionamentos.vue';
 
 defineProps<{
   service: ProvisionamentoService;
-  itens: Provisionamento[] | undefined;
+  itens: ProvisionamentoComCiclos[] | undefined;
   atualizarLista: () => Promise<void>;
   focarNome: boolean;
 }>();

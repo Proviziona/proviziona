@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue';
 import type { ProvisionamentoService } from '../application/provisionamento-service';
-import type { Provisionamento } from '../domain/provisionamento';
+import type { ProvisionamentoComCiclos } from '../domain/ciclo';
 import TelaInicial from './TelaInicial.vue';
 import TelaProvisionamentos from './TelaProvisionamentos.vue';
 
@@ -9,7 +9,7 @@ const props = defineProps<{ service: ProvisionamentoService }>();
 
 // Fica indefinida até a primeira leitura, que decide qual tela mostrar.
 const tela = ref<'inicial' | 'cadastro'>();
-const itens = shallowRef<Provisionamento[]>();
+const itens = shallowRef<ProvisionamentoComCiclos[]>();
 const veioDaTelaInicial = ref(false);
 
 async function atualizarLista(): Promise<void> {

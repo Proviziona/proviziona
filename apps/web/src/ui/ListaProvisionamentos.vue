@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { Provisionamento } from '../domain/provisionamento';
+import type { ProvisionamentoComCiclos } from '../domain/ciclo';
 
-defineProps<{ itens: Provisionamento[] | undefined }>();
+defineProps<{ itens: ProvisionamentoComCiclos[] | undefined }>();
 
 const formatadorMoeda = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
@@ -27,11 +27,17 @@ function formatarData(data: string): string {
       </p>
       <ul v-else-if="itens" class="lista">
         <li v-for="item in itens" :key="item.id" class="provisionamento">
-          <div>
-            <strong>{{ item.nome }}</strong>
-            <span>Até {{ formatarData(item.dataAlvo) }}</span>
+          <div
+            v-for="(ciclo, indice) in item.ciclos"
+            :key="ciclo.id"
+            class="ciclo"
+          >
+            <div>
+              <strong v-if="indice === 0">{{ item.nome }}</strong>
+              <span>Até {{ formatarData(ciclo.dataAlvo) }}</span>
+            </div>
+            <b>{{ formatadorMoeda.format(ciclo.valorAlvoCentavos / 100) }}</b>
           </div>
-          <b>{{ formatadorMoeda.format(item.valorAlvoCentavos / 100) }}</b>
         </li>
       </ul>
     </div>
