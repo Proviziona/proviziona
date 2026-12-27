@@ -62,8 +62,6 @@ O campo aceita só números e mostra o valor formatado, sem o `R$`.
 - Digitar `0` mostra `0,00`. Apagar o último dígito diferente de zero, quando o resto é zero, deixa o campo vazio.
 - O domínio continua validando o valor no envio. `converterValorParaCentavos` aceita ponto de milhar bem formado, como `1.500` e `1.500,00`, e recusa o que for ambíguo ou inválido. `0.01` e `10.50` continuam aceitos, com o ponto como decimal.
 
-## Telas
-
 ### Tela inicial
 
 Aparece quando não há nenhum provisionamento. Com ao menos um, o app abre direto no cadastro e na lista.
@@ -73,7 +71,17 @@ Aparece quando não há nenhum provisionamento. Com ao menos um, o app abre dire
 - Quem reabre o app sem ter cadastrado vê a tela inicial de novo.
 - Recuperar um backup ainda não é possível por aqui. A opção entra depois, com a [#16](https://github.com/Proviziona/proviziona/issues/16) e a [#101](https://github.com/Proviziona/proviziona/issues/101).
 
-O componente fica em `src/ui/tela-inicial.ts`. O `src/ui/app.ts` decide qual tela mostrar.
+O componente é `src/ui/TelaInicial.vue`. O `src/ui/App.vue` decide qual tela mostrar.
+
+#### Animação da troca
+
+Ao tocar em "Criar meu primeiro plano", a tela inicial desliza 64px para a esquerda e some, e o cadastro entra 64px pela direita. O movimento dura 0,28s e a opacidade, 0,2s.
+
+- Com a opção de reduzir movimento ligada no sistema, a troca é imediata.
+- O foco vai para Nome logo no toque, sem esperar a animação e sem rolar a tela.
+- Durante a animação, a tela que sai não recebe foco nem é lida por leitores de tela. No fim, ela é removida.
+- A troca não cria rolagem lateral.
+- Abrir o app direto no cadastro não anima.
 
 ## Formatação
 
