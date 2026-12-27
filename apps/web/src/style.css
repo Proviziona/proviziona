@@ -295,7 +295,9 @@ button:hover {
 .inicial-botao {
   justify-self: auto;
   min-height: 54px;
-  padding: 8px 20px;
+  padding: 7px 19px;
+  /* Invisível, exceto em alto contraste, quando o sistema remove o fundo. */
+  border: 1px solid transparent;
   border-radius: 14px;
   font-size: 1.0625rem;
 }
@@ -347,5 +349,14 @@ button:hover {
   }
   .inicial-texto {
     font-size: 1.1875rem;
+  }
+}
+
+@media (forced-colors: active) {
+  .inicial-grafico span {
+    background: CanvasText;
+  }
+  .inicial-grafico span:last-child {
+    background: Highlight;
   }
 }
