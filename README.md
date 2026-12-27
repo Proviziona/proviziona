@@ -54,12 +54,12 @@ flowchart TD
     A["Aplicativo"] --> B["SQLite local"]
     B --> C["Mecanismo de sincronização"]
     C --> D["API PHP"]
-    D --> E["Banco SQL do servidor"]
+    D --> E["PostgreSQL do servidor"]
 ```
 
 - **Aplicativo:** HTML, CSS, TypeScript e Vite, com desktop em Tauri e mobile em Capacitor a partir do mesmo código.
 - **Persistência local:** SQLite.
-- **Servidor:** PHP com o [framework Elavora](https://github.com/Elavora).
+- **Servidor:** PHP com o [framework Elavora](https://github.com/Elavora) e PostgreSQL.
 - **Base da API:** [Elavora API Skeleton](https://github.com/Elavora/api-skeleton).
 - **Distribuição futura:** aplicativo local, self-host por Docker Compose e Proviziona Cloud.
 

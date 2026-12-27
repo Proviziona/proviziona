@@ -1,0 +1,7 @@
+# A última regra que corresponder ao arquivo prevalece.
+*                             @Felipe-Cavalca
+
+# Dependências: a ScriptPlayerAgent revisa os pull requests do Dependabot.
+/apps/web/package.json        @ScriptPlayerAgent
+/apps/web/package-lock.json   @ScriptPlayerAgent
+/.github/workflows/           @Felipe-Cavalca @ScriptPlayerAgent

@@ -20,7 +20,7 @@ flowchart TD
     A["Aplicativo"] --> B["SQLite local"]
     B -. "Opt-in: nuvem paga ou self-host" .-> C["Log de mudanças do dispositivo"]
     C -.-> D["API PHP/Elavora"]
-    D --> E["Banco SQL"]
+    D --> E["PostgreSQL"]
     F["Assistente de IA"] -. "MCP" .-> D
     G["Open Finance"] -.-> D
 ```
@@ -35,6 +35,8 @@ O servidor só participa quando o usuário ativa voluntariamente um recurso que 
 - **Desktop:** Tauri, empacotando esse mesmo código web.
 - **Mobile:** Capacitor, como já planejado; as plataformas ainda serão definidas.
 - **Servidor:** PHP com o framework Elavora. A nuvem oficial e o self-host executam a mesma API.
+- **Banco do servidor:** PostgreSQL, na nuvem oficial e no self-host.
+- **Banco do aplicativo:** SQLite local.
 
 ## Estrutura de pastas
 
@@ -77,6 +79,20 @@ A disponibilidade do Open Finance no self-host está em aberto porque depende de
 
 O cancelamento do plano encerra os serviços de nuvem, mas não remove, bloqueia nem limita os dados e as funções locais. Os níveis, limites e demais condições dos planos serão definidos futuramente.
 
+## Banco de dados
+
+O servidor usa **PostgreSQL**; MySQL foi a alternativa considerada. O aplicativo continua usando SQLite local. Decisão de 26/12/2026.
+
+Consequências:
+
+- a nuvem oficial e o self-host usam o mesmo banco, com o mesmo schema e as mesmas migrations;
+- o servidor se conecta pela extensão [`api-database-postgresql`](https://github.com/Elavora/api-database-postgresql) do Elavora;
+- o projeto não mantém compatibilidade com MySQL no servidor;
+- os schemas do servidor e do aplicativo são independentes: a troca de dados acontece pelo protocolo de sincronização, não pela estrutura das tabelas;
+- mudar de banco depois exigiria reescrever o schema e as migrations e migrar os dados do servidor, sem afetar os dados locais dos usuários.
+
+A versão mínima do PostgreSQL será definida com o schema do servidor.
+
 ## Modelo de domínio
 
 ### Provisionamento
@@ -115,7 +131,6 @@ Autenticação, permissões de conta e associação de dispositivos pertencem ao
 
 ## Decisões ainda abertas
 
-- PostgreSQL ou MySQL como banco inicial do servidor;
 - formato final do log de mudanças;
 - política detalhada de resolução de conflitos;
 - criptografia adicional de dados sincronizados;
