@@ -54,6 +54,9 @@ O campo aceita só números e mostra o valor formatado, sem o `R$`.
 - No celular, o campo abre o teclado numérico.
 - O valor gravado, em centavos, é o mostrado no campo. Se um dígito ou uma colagem fizer o valor passar do maior inteiro seguro do JavaScript, a entrada é ignorada e o campo mantém o valor anterior.
 - Uma colagem que, sem `R$` e espaços, não é aceita por `converterValorParaCentavos` não altera o campo. Exemplos: `1.50.0`, `-5` e `abc 12`.
+- Colar um valor válido substitui todo o valor do campo e deixa o cursor no fim.
+- Backspace logo depois de um ponto ou vírgula apaga o dígito anterior; Delete logo antes apaga o dígito seguinte.
+- Digitar `0` mostra `0,00`. Apagar o último dígito diferente de zero, quando o resto é zero, deixa o campo vazio.
 - O domínio continua validando o valor no envio. `converterValorParaCentavos` aceita ponto de milhar bem formado, como `1.500` e `1.500,00`, e recusa o que for ambíguo ou inválido. `0.01` e `10.50` continuam aceitos, com o ponto como decimal.
 
 ## Formatação
