@@ -62,8 +62,8 @@ async function comServidor(opcoes, usar) {
 }
 const estadoDe = (html, papel) => html.match(new RegExp(`data-papel="${papel}"[^]*?state=([0-9a-f]+)`))[1];
 
-test('há seis papéis, com apps privados, sem webhook e com as permissões mínimas', () => {
-  assert.deepEqual(PAPEIS, ['docs', 'testes', 'dev', 'revisao', 'acessibilidade', 'seguranca']);
+test('há sete papéis, com apps privados, sem webhook e com as permissões mínimas', () => {
+  assert.deepEqual(PAPEIS, ['docs', 'testes', 'dev', 'revisao', 'acessibilidade', 'seguranca', 'manutenibilidade']);
   for (const papel of PAPEIS) {
     const m = lerManifesto(papel);
     assert.equal(m.name, `proviziona-${papel}`);
@@ -78,6 +78,10 @@ test('há seis papéis, com apps privados, sem webhook e com as permissões mín
     assert.ok(escritas.every((k) => ['contents', 'pull_requests'].includes(k)));
   }
   assert.throws(() => lerManifesto('../docs'), /Papel desconhecido/);
+});
+
+test('manutenibilidade tem as mesmas permissões de revisao', () => {
+  assert.deepEqual(lerManifesto('manutenibilidade').default_permissions, lerManifesto('revisao').default_permissions);
 });
 
 test('o JWT é assinado pela chave do app e expira em menos de dez minutos', () => {
