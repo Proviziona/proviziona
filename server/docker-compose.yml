@@ -1,7 +1,7 @@
 services:
   api:
     # Servico minimo da API. Ative overlays opcionais com multiplos argumentos
-    # `-f`, por exemplo: docker compose -f docker-compose.yml -f core/compose/redis.yml up
+    # `-f`, por exemplo: docker compose -f docker-compose.yml -f core/compose/postgresql.yml up
     # Nao copie o conteudo dos overlays para este arquivo.
     build:
       context: .

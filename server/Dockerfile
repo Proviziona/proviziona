@@ -2,29 +2,12 @@ FROM composer:2 AS composer
 
 FROM php:8.4-cli-alpine AS runtime
 
-# Cada overlay em core/compose habilita somente as extensoes exigidas pelo
-# projeto. A imagem base permanece pequena quando nenhum modulo opcional e usado.
-ARG INSTALL_REDIS=0
-ARG INSTALL_APCU=0
 # O PostgreSQL e o banco do servidor, por isso vem ligado.
 ARG INSTALL_POSTGRESQL=1
 
 WORKDIR /app
 
-RUN if [ "$INSTALL_REDIS" = "1" ]; then \
-        apk add --no-cache --virtual .redis-build-deps $PHPIZE_DEPS \
-        && pecl install redis \
-        && docker-php-ext-enable redis \
-        && apk del .redis-build-deps; \
-    fi \
-    && if [ "$INSTALL_APCU" = "1" ]; then \
-        apk add --no-cache --virtual .apcu-build-deps $PHPIZE_DEPS \
-        && pecl install apcu \
-        && docker-php-ext-enable apcu \
-        && printf '%s\n' 'apc.enable_cli=1' > /usr/local/etc/php/conf.d/apcu-cli.ini \
-        && apk del .apcu-build-deps; \
-    fi \
-    && if [ "$INSTALL_POSTGRESQL" = "1" ]; then \
+RUN if [ "$INSTALL_POSTGRESQL" = "1" ]; then \
         apk add --no-cache libpq-dev \
         && docker-php-ext-install pdo_pgsql; \
     fi
