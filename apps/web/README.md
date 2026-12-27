@@ -91,6 +91,15 @@ docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run format:
 - O container monta só `apps/web` e não enxerga o `.editorconfig` da raiz. Por isso, as opções equivalentes ficam explícitas no `.prettierrc.json`. Ao mudar um, mude o outro.
 - Na CI, o check `Verificar app` reprova código fora do padrão antes dos testes. A CI nunca formata nem faz commits.
 
+### No VS Code
+
+Abra a raiz do repositório. O VS Code sugere as extensões do projeto: Prettier, ESLint e Vue.
+
+- Ao salvar um arquivo de `apps/web`, o Prettier o formata com o mesmo resultado do comando acima.
+- Para isso, execute `npm ci` antes e marque a pasta como confiável no VS Code. A extensão usa o Prettier de `apps/web/node_modules`; sem ele, usa a versão que vem com ela, e o resultado pode ser diferente. Em uma pasta não confiável, os arquivos não são formatados.
+- O Prettier não altera arquivos de fora de `apps/web` ao salvar, porque a CI só verifica a formatação de `apps/web`.
+- O Git inclui só `settings.json` e `extensions.json` de `.vscode/`. Outros arquivos dessa pasta continuam pessoais.
+
 ## Acessibilidade
 
 A CI abre o app em um navegador real e o verifica com o axe, segundo a WCAG 2.2, níveis A e AA. Qualquer violação reprova o check `Verificar app`.
