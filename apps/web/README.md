@@ -27,9 +27,17 @@ docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run check
 verificação de tipos, testes e build. Para na primeira falha.
 
 O projeto instala duas versões do TypeScript: `@typescript/native` é o TypeScript 7
-e fornece o comando `tsc`; `typescript` é a versão 6, usada só pelo
-`typescript-eslint`, que ainda não aceita a 7 como pacote principal. Quando
-aceitar, basta voltar a uma única dependência `typescript`.
+e fornece o comando `tsc`; `typescript` é a versão 6, usada pelo
+`typescript-eslint` e pelo `vue-tsc`, que ainda não aceitam a 7 como pacote
+principal. Quando os dois aceitarem, basta voltar a uma única dependência `typescript`.
+
+## Telas
+
+As telas são componentes Vue em `src/ui`, em arquivos `.vue` com `<script setup lang="ts">`. O motivo e os limites estão na [arquitetura](../../docs/architecture.md#telas-em-vue).
+
+- `montarApp(elemento, service)`, em `src/ui/app.ts`, continua sendo a entrada: monta as telas no elemento e recebe o serviço pronto.
+- `npm run typecheck` e `npm run build` usam o `vue-tsc`, que verifica os tipos também dentro dos `.vue`.
+- O lint reprova HTML em string em `src/`, inclusive nos `.vue`: `innerHTML`, `outerHTML`, `insertAdjacentHTML` e `v-html`. Para mostrar um texto, use `{{ }}`, que o Vue já escapa.
 
 ## Formatação
 
