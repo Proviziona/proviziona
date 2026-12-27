@@ -67,6 +67,8 @@ docker run --rm --ipc=host -v "${PWD}/apps/web:/app" -w /app mcr.microsoft.com/p
 
 ## Persistência
 
+> **Vai mudar:** o navegador será somente online, e os dados locais ficarão apenas nos aplicativos de celular e desktop. Veja a [arquitetura](../../docs/architecture.md#onde-os-dados-ficam). O texto abaixo descreve o código atual.
+
 No navegador, os dados ficam no IndexedDB, no banco `proviziona-local`. A
 interface de repositório fica separada do domínio para permitir substituir a
 implementação sem alterar as regras da aplicação.
