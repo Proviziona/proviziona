@@ -31,6 +31,19 @@ e fornece o comando `tsc`; `typescript` é a versão 6, usada só pelo
 `typescript-eslint`, que ainda não aceita a 7 como pacote principal. Quando
 aceitar, basta voltar a uma única dependência `typescript`.
 
+## Telas
+
+### Tela inicial
+
+Aparece quando não há nenhum provisionamento. Com ao menos um, o app abre direto no cadastro e na lista.
+
+- Apresenta o app e mostra uma ilustração de um plano mensal, identificada como "Exemplo". Os valores são fictícios e não são gravados.
+- O botão "Criar meu primeiro plano" troca a tela inicial pelo cadastro, com o foco no campo Nome. Tocar nele não grava nada.
+- Quem reabre o app sem ter cadastrado vê a tela inicial de novo.
+- Recuperar um backup ainda não é possível por aqui. A opção entra depois, com a [#16](https://github.com/Proviziona/proviziona/issues/16) e a [#101](https://github.com/Proviziona/proviziona/issues/101).
+
+O componente fica em `src/ui/tela-inicial.ts`. O `src/ui/app.ts` decide qual tela mostrar.
+
 ## Formatação
 
 O Prettier define o formato do código. Para formatar os arquivos, depois de `npm ci`:
