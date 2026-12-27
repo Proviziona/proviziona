@@ -140,6 +140,9 @@ provisionamento, o app migra os dados: cada provisionamento mantém o ID e o nom
 e ganha um ciclo com o mesmo nome, valor e data, não recorrente. A migração é
 feita por inteiro ou não é feita: se falhar, os dados antigos ficam intactos.
 
+Depois da migração, uma versão anterior do app não abre mais o banco. Os dados
+continuam intactos, e a versão nova os abre normalmente.
+
 Para a futura distribuição nativa com Capacitor, deve ser criado um adaptador
 da mesma interface `ProvisionamentoRepository` usando SQLite. Essa integração
 ainda não existe: não há fallback silencioso, sincronização ou simulação de
