@@ -20,6 +20,7 @@ Os apps cobrem somente o repositório `Proviziona/proviziona`. A `ScriptPlayerAg
 - Cada papel commita somente a própria etapa. Se uma revisão pedir mudança, quem corrige é o papel responsável pelo arquivo: `docs`, `testes` ou `dev`.
 - Se o código não corresponder à documentação, o fluxo volta à etapa 1.
 - Todo PR leva as labels corretas e o Felipe como revisor.
+- Toda issue e todo PR desenvolvidos pelos agentes têm a `ScriptPlayerAgent` como responsável (assignee).
 - Os agentes comentam, mas não aprovam PRs, não fazem merge e não enviam commits para a `main`.
 - A `ScriptPlayerAgent` cuida das issues, dos PRs só de documentação, dos PRs do Dependabot e das mudanças em `.github/workflows`.
 
