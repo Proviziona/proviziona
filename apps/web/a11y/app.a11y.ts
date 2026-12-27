@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const REGRAS = [
   'wcag2a',
@@ -24,43 +24,94 @@ async function criarProvisionamento(page: Page, valor: string): Promise<void> {
   await page.getByRole('button', { name: 'Criar provisionamento' }).click();
 }
 
+function botaoInicial(page: Page): Locator {
+  return page.getByRole('button', { name: 'Criar meu primeiro plano' });
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
-  await expect(
-    page.getByText('Você ainda não criou nenhum provisionamento.'),
-  ).toBeVisible();
+  await expect(botaoInicial(page)).toBeVisible();
 });
 
-test('lista vazia', async ({ page }) => {
-  expect(await violacoes(page)).toEqual([]);
+test.describe('tela inicial', () => {
+  for (const { nome, width, height } of [
+    { nome: 'tamanho normal', width: 1280, height: 720 },
+    { nome: 'tela estreita', width: 320, height: 640 },
+    { nome: 'tela larga', width: 1920, height: 1080 },
+  ]) {
+    test(nome, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+      await expect(
+        page.getByRole('img', { name: /R\$\s*1\.200/ }),
+      ).toBeVisible();
+      expect(await violacoes(page)).toEqual([]);
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+      const alvo = await botaoInicial(page).boundingBox();
+      expect(alvo?.height).toBeGreaterThanOrEqual(44);
+    });
+  }
+
+  test('o teclado leva ao campo Nome', async ({ page }) => {
+    await page.keyboard.press('Tab');
+    await expect(botaoInicial(page)).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByLabel('Nome')).toBeFocused();
+  });
 });
 
-test('provisionamento criado', async ({ page }) => {
-  await criarProvisionamento(page, '1500,00');
-  await expect(page.getByRole('listitem')).toHaveCount(1);
-  expect(await violacoes(page)).toEqual([]);
-});
+test.describe('cadastro e lista', () => {
+  test.beforeEach(async ({ page }) => {
+    await botaoInicial(page).click();
+    await expect(
+      page.getByText('Você ainda não criou nenhum provisionamento.'),
+    ).toBeVisible();
+  });
 
-test('erro de validação', async ({ page }) => {
-  await criarProvisionamento(page, 'abc');
-  await expect(page.getByRole('status')).toHaveText(
-    'Informe um valor monetário válido.',
-  );
-  expect(await violacoes(page)).toEqual([]);
-});
+  test('lista vazia', async ({ page }) => {
+    expect(await violacoes(page)).toEqual([]);
+  });
 
-test('tela estreita', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
-  await criarProvisionamento(page, '1500,00');
-  await expect(page.getByRole('listitem')).toHaveCount(1);
-  expect(await violacoes(page)).toEqual([]);
-});
+  test('provisionamento criado', async ({ page }) => {
+    await criarProvisionamento(page, '1500,00');
+    await expect(page.getByRole('listitem')).toHaveCount(1);
+    expect(await violacoes(page)).toEqual([]);
+  });
 
-test('a verificação detecta uma violação', async ({ page }) => {
-  await page.evaluate(() =>
-    document.querySelector('main')?.append(document.createElement('button')),
-  );
-  expect(await violacoes(page)).toContainEqual(
-    expect.stringContaining('button-name'),
-  );
+  test('erro de validação', async ({ page }) => {
+    await criarProvisionamento(page, 'abc');
+    await expect(page.getByRole('status')).toHaveText(
+      'Informe um valor monetário válido.',
+    );
+    expect(await violacoes(page)).toEqual([]);
+  });
+
+  test('tela estreita', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await criarProvisionamento(page, '1500,00');
+    await expect(page.getByRole('listitem')).toHaveCount(1);
+    expect(await violacoes(page)).toEqual([]);
+  });
+
+  test('a verificação detecta uma violação', async ({ page }) => {
+    await page.evaluate(() =>
+      document.querySelector('main')?.append(document.createElement('button')),
+    );
+    expect(await violacoes(page)).toContainEqual(
+      expect.stringContaining('button-name'),
+    );
+  });
+
+  test('recarregar depois de cadastrar abre direto na lista', async ({
+    page,
+  }) => {
+    await criarProvisionamento(page, '1500,00');
+    await expect(page.getByRole('listitem')).toHaveCount(1);
+    await page.reload();
+    await expect(page.getByRole('listitem')).toHaveCount(1);
+    await expect(botaoInicial(page)).toHaveCount(0);
+    expect(await violacoes(page)).toEqual([]);
+  });
 });
