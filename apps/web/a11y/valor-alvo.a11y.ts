@@ -525,6 +525,39 @@ for (const { onde, inicial } of [
   });
 }
 
+// Alguns teclados recompõem o texto que já está no campo. O Playwright não faz
+// isso; o teste repete os eventos na ordem do Chromium. O compositionstart sem
+// texto é a diferença para a composição sobre um trecho selecionado.
+test('recompor o valor e apagar tudo deixa o campo vazio', async ({ page }) => {
+  await page.keyboard.type('1000');
+  await expect(campo(page)).toHaveValue('10,00');
+
+  await campo(page).evaluate((input: HTMLInputElement) => {
+    const compor = (tipo: string, data: string) =>
+      input.dispatchEvent(new CompositionEvent(tipo, { data, bubbles: true }));
+
+    compor('compositionstart', '');
+    compor('compositionupdate', input.value);
+    while (input.value) {
+      const data = input.value.slice(0, -1);
+      compor('compositionupdate', data);
+      input.value = data;
+      input.dispatchEvent(
+        new InputEvent('input', {
+          data,
+          inputType: 'insertCompositionText',
+          isComposing: true,
+          bubbles: true,
+        }),
+      );
+    }
+    compor('compositionend', '');
+  });
+
+  await expect(campo(page)).toHaveValue('');
+  await expect(page.getByRole('status')).toHaveText('');
+});
+
 test('compor 1, 15, 150 e 1500 não repete dígitos', async ({ page }) => {
   const compor = await iniciarComposicao(page);
   const mostrados: string[] = [];
