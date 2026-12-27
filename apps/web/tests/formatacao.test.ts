@@ -1,5 +1,4 @@
 // @vitest-environment node
-/// <reference types="node" />
 import { spawnSync } from 'node:child_process';
 import {
   copyFileSync,
