@@ -94,6 +94,74 @@ describe('interface do aplicativo', () => {
     expect(valor.value).toBe('');
   });
 
+  it('limpa o nome e a data depois de criar', async () => {
+    await montarApp(raiz, service);
+    preencher('input[name="nome"]', 'IPVA');
+    preencher('input[name="valor"]', '1500,00');
+    preencher('input[name="dataAlvo"]', '2027-01-15');
+
+    await enviar();
+
+    expect(repository.itens).toHaveLength(1);
+    expect(obter<HTMLInputElement>('input[name="nome"]').value).toBe('');
+    expect(obter<HTMLInputElement>('input[name="dataAlvo"]').value).toBe('');
+  });
+
+  it('limpa e reescreve um erro repetido, para que seja anunciado', async () => {
+    await montarApp(raiz, service);
+    preencher('input[name="nome"]', 'IPVA');
+    preencher('input[name="valor"]', 'abc');
+    preencher('input[name="dataAlvo"]', '2027-01-15');
+    const erro = 'Informe um valor monetário válido.';
+    await enviar();
+    expect(obter('#mensagem').textContent).toBe(erro);
+
+    const textos: string[] = [];
+    const observador = new MutationObserver((mudancas) => {
+      for (const { addedNodes } of mudancas) {
+        textos.push(addedNodes[0]?.textContent ?? '');
+      }
+    });
+    observador.observe(obter('#mensagem'), { childList: true });
+    await enviar();
+    observador.disconnect();
+
+    expect(textos).toEqual(['', erro]);
+  });
+
+  it('avisa quando não consegue salvar', async () => {
+    vi.spyOn(repository, 'salvar').mockRejectedValue(new Error('disco cheio'));
+    await montarApp(raiz, service);
+    preencher('input[name="nome"]', 'IPVA');
+    preencher('input[name="valor"]', '1500,00');
+    preencher('input[name="dataAlvo"]', '2027-01-15');
+
+    await enviar();
+
+    expect(obter('#mensagem').textContent).toBe(
+      'Não foi possível salvar no dispositivo.',
+    );
+  });
+
+  it('não mostra a lista como vazia antes da primeira leitura', async () => {
+    const vazia = 'Você ainda não criou nenhum provisionamento.';
+    let concluirLeitura = (): void => {};
+    vi.spyOn(repository, 'listar').mockReturnValue(
+      new Promise((resolve) => {
+        concluirLeitura = () => resolve([]);
+      }),
+    );
+
+    const montagem = montarApp(raiz, service);
+    await aguardarMicrotarefas();
+    expect(raiz.textContent).toContain('Seus provisionamentos');
+    expect(raiz.textContent).not.toContain(vazia);
+
+    concluirLeitura();
+    await montagem;
+    expect(raiz.textContent).toContain(vazia);
+  });
+
   it('não mostra letras digitadas no valor alvo', async () => {
     await montarApp(raiz, service);
     const valor = obter<HTMLInputElement>('input[name="valor"]');
@@ -102,6 +170,13 @@ describe('interface do aplicativo', () => {
 
     expect(valor.value).toBe('0,15');
   });
+
+  async function enviar(): Promise<void> {
+    obter<HTMLFormElement>('#form-provisionamento').dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await aguardarMicrotarefas();
+  }
 
   function preencher(seletor: string, valor: string): void {
     const campo = obter<HTMLInputElement>(seletor);
