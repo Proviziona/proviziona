@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch } from 'vue';
+import { useTemplateRef, watch } from 'vue';
 import {
   aplicarEdicao,
   desfazerEdicao,
@@ -10,6 +10,7 @@ import {
 
 const valor = defineModel<string>({ required: true });
 const emit = defineEmits<{ edicaoAceita: []; colagemRecusada: [] }>();
+const entrada = useTemplateRef('entrada');
 
 // O valor do modelo só muda quando o formulário é atualizado. Duas edições
 // seguidas precisam do valor que já está no campo.
@@ -18,21 +19,43 @@ watch(valor, (novo) => {
   atual = novo;
 });
 
-// Alterar o campo no meio de uma composição, usada por alguns teclados, repete
-// o que já foi digitado. Por isso, a máscara só é aplicada no fim dela.
-let compondo = false;
+// Texto em composição, usada por alguns teclados; nulo quando não há nenhuma.
+// Alterar o campo no meio dela repete o que já foi digitado. Por isso, a máscara
+// só é aplicada no fim.
+let emComposicao: string | null = null;
 
 function aoEditar(evento: Event): void {
-  if (compondo) return;
   // Um evento sem tipo é um preenchimento automático ou por script.
   const { inputType: tipo = '', data = null } = evento as Partial<InputEvent>;
+  if (emComposicao !== null) {
+    emComposicao = data ?? '';
+    return;
+  }
   editar(evento.target as HTMLInputElement, tipo, data);
 }
 
 function aoTerminarComposicao(evento: CompositionEvent): void {
-  compondo = false;
-  const campo = evento.target as HTMLInputElement;
-  editar(campo, 'insertCompositionText', evento.data);
+  // Depois do envio, a composição já foi encerrada.
+  if (emComposicao === null) return;
+  emComposicao = evento.data;
+  encerrarComposicao();
+}
+
+/** Aplica a máscara ao texto em composição. Sem texto, ela foi cancelada. */
+function encerrarComposicao(): void {
+  if (emComposicao === null || !entrada.value) return;
+  const texto = emComposicao;
+  emComposicao = null;
+
+  if (texto) editar(entrada.value, 'insertCompositionText', texto);
+  else mostrar(entrada.value, desfazerEdicao(atual, lerCampo(entrada.value)));
+}
+
+defineExpose({ encerrarComposicao });
+
+function lerCampo(campo: HTMLInputElement): ConteudoDoCampo {
+  const cursor = campo.selectionStart ?? campo.value.length;
+  return { valor: campo.value, cursor };
 }
 
 function editar(
@@ -40,8 +63,7 @@ function editar(
   tipo: string,
   texto: string | null,
 ): void {
-  const cursor = campo.selectionStart ?? campo.value.length;
-  const editado = { valor: campo.value, cursor };
+  const editado = lerCampo(campo);
 
   if (ehTextoInserido(tipo, texto)) {
     mostrar(campo, desfazerEdicao(atual, editado));
@@ -93,13 +115,14 @@ function mostrar(campo: HTMLInputElement, conteudo: ConteudoDoCampo): void {
   <label>
     Valor alvo
     <input
+      ref="entrada"
       :value="valor"
       name="valor"
       required
       inputmode="numeric"
       placeholder="0,00"
       @input="aoEditar"
-      @compositionstart="compondo = true"
+      @compositionstart="emComposicao = ''"
       @compositionend="aoTerminarComposicao"
       @paste.prevent="aoColar"
       @drop.prevent="aoSoltar"
