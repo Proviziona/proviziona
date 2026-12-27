@@ -60,7 +60,9 @@ describe('converterValorParaCentavos', () => {
   it.each([
     { valor: '10', centavos: 1_000 },
     { valor: '10,50', centavos: 1_050 },
+    { valor: '1500,5', centavos: 150_050 },
     { valor: '0.01', centavos: 1 },
+    { valor: '10.5', centavos: 1_050 },
     { valor: '10.50', centavos: 1_050 },
     { valor: '1.500', centavos: 150_000 },
     { valor: '1.500,00', centavos: 150_000 },

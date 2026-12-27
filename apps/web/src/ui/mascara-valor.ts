@@ -10,13 +10,18 @@ export interface ConteudoDoCampo {
 
 /**
  * Formata o que ficou no campo depois de digitar ou apagar.
- * `tipo` é o `inputType` do evento.
+ * `tipo` e `digitado` são o `inputType` e o `data` do evento.
  */
 export function aplicarEdicao(
   anterior: string,
   editado: ConteudoDoCampo,
   tipo: string,
+  digitado: string | null,
 ): ConteudoDoCampo {
+  if (digitado && !somenteDigitos(digitado)) {
+    return desfazerEdicao(anterior, editado);
+  }
+
   let antes = somenteDigitos(editado.valor.slice(0, editado.cursor));
   let depois = somenteDigitos(editado.valor.slice(editado.cursor));
 
@@ -27,11 +32,37 @@ export function aplicarEdicao(
   }
 
   const digitos = antes + depois;
+  if (Number(digitos) > Number.MAX_SAFE_INTEGER) {
+    return desfazerEdicao(anterior, editado);
+  }
+
   const apagouTudo = tipo.startsWith('delete') && Number(digitos) === 0;
-  let valor = apagouTudo ? '' : formatarDigitos(digitos);
-  if (Number(digitos) > Number.MAX_SAFE_INTEGER) valor = anterior;
+  const valor = apagouTudo ? '' : formatarDigitos(digitos);
 
   return { valor, cursor: posicaoAntesDosUltimos(valor, depois.length) };
+}
+
+/** Volta ao valor anterior, com o cursor onde a edição recusada foi feita. */
+export function desfazerEdicao(
+  anterior: string,
+  editado: ConteudoDoCampo,
+): ConteudoDoCampo {
+  const depois = somenteDigitos(editado.valor.slice(editado.cursor));
+  return {
+    valor: anterior,
+    cursor: posicaoAntesDosUltimos(anterior, depois.length),
+  };
+}
+
+/**
+ * Indica um texto inserido de uma só vez, como a sugestão de um teclado, que é
+ * lido como valor colado.
+ */
+export function ehTextoInserido(tipo: string, texto: string | null): boolean {
+  return (
+    tipo === 'insertReplacementText' ||
+    (tipo === 'insertText' && [...(texto ?? '')].length > 1)
+  );
 }
 
 /** Formata um valor colado; devolve `undefined` quando ele não é válido. */
