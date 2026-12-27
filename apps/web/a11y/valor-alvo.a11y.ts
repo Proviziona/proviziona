@@ -5,6 +5,9 @@ const AVISO =
 
 const CRIADO = 'Provisionamento criado neste dispositivo.';
 
+// Passa do maior inteiro seguro mesmo sem o último dígito.
+const GRANDE_DEMAIS = '98765432109876543';
+
 const campo = (page: Page) => page.getByLabel('Valor alvo');
 
 async function colar(page: Page, texto: string): Promise<void> {
@@ -584,6 +587,171 @@ for (const { envio, enviar } of [
   });
 }
 
+// No Firefox, o compositionend vem antes do último input. Como o Playwright não
+// compõe texto nele, o teste repete essa ordem no Chromium.
+for (const { trecho, fim } of [
+  { trecho: 'todo o valor', fim: 8 },
+  { trecho: 'parte do valor', fim: 3 },
+]) {
+  for (const { acao, inputType, centavosNoFim } of [
+    {
+      acao: 'cancelar a composição devolve o valor',
+      inputType: 'insertCompositionText',
+      centavosNoFim: 150_000,
+    },
+    {
+      acao: 'apagar com Backspace não devolve o valor',
+      inputType: 'deleteContentBackward',
+      centavosNoFim: 0,
+    },
+  ]) {
+    test(`na ordem do Firefox, sobre ${trecho}, ${acao}`, async ({ page }) => {
+      await page.keyboard.type('150000');
+      await selecionar(page, 0, fim);
+
+      await campo(page).evaluate(
+        (input: HTMLInputElement, { inputType, fim }) => {
+          const compor = (tipo: string, data: string) =>
+            input.dispatchEvent(
+              new CompositionEvent(tipo, { data, bubbles: true }),
+            );
+          const editar = (
+            tipo: string,
+            inputType: string,
+            data: string | null,
+          ) =>
+            input.dispatchEvent(
+              new InputEvent(tipo, { inputType, data, bubbles: true }),
+            );
+
+          compor('compositionstart', input.value.slice(0, fim));
+          editar('beforeinput', 'insertCompositionText', '7');
+          compor('compositionupdate', '7');
+          input.setRangeText('7', 0, fim, 'end');
+          editar('input', 'insertCompositionText', '7');
+
+          editar('beforeinput', inputType, null);
+          compor('compositionupdate', '');
+          input.setRangeText('', 0, 1, 'end');
+          compor('compositionend', '');
+          editar('input', inputType, null);
+        },
+        { inputType, fim },
+      );
+
+      await expect
+        .poll(async () => centavos(await campo(page).inputValue()))
+        .toBe(centavosNoFim);
+      if (centavosNoFim) await expect(campo(page)).toHaveValue('1.500,00');
+      await expect(page.getByRole('status')).toHaveText('');
+    });
+  }
+}
+
+for (const { onde, inicial } of [
+  { onde: 'no campo vazio', inicial: '' },
+  { onde: 'sobre o valor selecionado', inicial: '150000' },
+]) {
+  for (const composto of ['15 ', ' 15', '1 5']) {
+    test(`compor "${composto}" ${onde} ignora o espaço`, async ({ page }) => {
+      await preencherNomeEData(page);
+      await page.keyboard.type(inicial);
+      await campo(page).selectText();
+      const compor = await iniciarComposicao(page);
+      await compor(composto);
+
+      await page.keyboard.press('Enter');
+
+      await expect(page.getByRole('status')).toHaveText(CRIADO);
+      await expect(page.getByRole('listitem')).toHaveText(/R\$\s0,15$/);
+    });
+  }
+}
+
+// O texto composto recusado continua no campo e precisa poder ser corrigido.
+for (const { composto, casos } of [
+  {
+    composto: GRANDE_DEMAIS,
+    casos: [
+      {
+        teclas: ['Backspace', 'Backspace'],
+        inicio: 17,
+        fim: 17,
+        digitos: ['9876543210987654', '987654321098765'],
+        mostrado: '9.876.543.210.987,65',
+      },
+      {
+        teclas: ['Delete', 'Delete'],
+        inicio: 8,
+        fim: 8,
+        digitos: ['9876543209876543', '987654329876543'],
+        mostrado: '9.876.543.298.765,43',
+      },
+      {
+        teclas: ['4', 'Backspace'],
+        inicio: 15,
+        fim: 17,
+        digitos: ['9876543210987654', '987654321098765'],
+        mostrado: '9.876.543.210.987,65',
+      },
+    ],
+  },
+  {
+    composto: 'a12',
+    casos: [
+      {
+        teclas: ['Backspace'],
+        inicio: 1,
+        fim: 1,
+        digitos: ['012'],
+        mostrado: '0,12',
+      },
+      {
+        teclas: ['Delete'],
+        inicio: 0,
+        fim: 0,
+        digitos: ['012'],
+        mostrado: '0,12',
+      },
+      {
+        teclas: ['4'],
+        inicio: 0,
+        fim: 1,
+        digitos: ['412'],
+        mostrado: '4,12',
+      },
+    ],
+  },
+]) {
+  for (const { teclas, inicio, fim, digitos, mostrado } of casos) {
+    test(`depois de compor ${composto} e sair do campo, ${teclas.join(' e ')} corrige o valor`, async ({
+      page,
+    }) => {
+      await preencherNomeEData(page);
+      await page.keyboard.type('150000');
+      await campo(page).selectText();
+      const compor = await iniciarComposicao(page);
+      await compor(composto);
+      await page.getByLabel('Nome').click();
+      await expect(campo(page)).toHaveValue(composto);
+
+      await campo(page).focus();
+      await selecionar(page, inicio, fim);
+      for (const [i, tecla] of teclas.entries()) {
+        await page.keyboard.press(tecla);
+        const valor = await campo(page).inputValue();
+        expect(valor.replace(/\D/g, '')).toBe(digitos[i]);
+      }
+      await expect(campo(page)).toHaveValue(mostrado);
+
+      await page.keyboard.press('Enter');
+
+      await expect(page.getByRole('status')).toHaveText(CRIADO);
+      await expect(page.getByRole('listitem')).toContainText(mostrado);
+    });
+  }
+}
+
 // Com uma composição aberta, o envio grava os dígitos que o campo mostrava ou
 // não grava nada e avisa.
 test.describe('envio com composição aberta não grava outro valor', () => {
@@ -593,7 +761,7 @@ test.describe('envio com composição aberta não grava outro valor', () => {
     { estado: 'com seleção parcial', inicial: '150000', inicio: 0, fim: 3 },
     { estado: 'com seleção total', inicial: '150000', inicio: 0, fim: 8 },
   ]) {
-    for (const composto of ['2', 'a', '2a']) {
+    for (const composto of ['2', 'a', '2a', '15 ', GRANDE_DEMAIS]) {
       for (const apagar of [false, true]) {
         for (const { envio, enviar } of [
           {
