@@ -49,6 +49,8 @@ describe('IndexedDbProvisionamentoRepository', () => {
     await repository.salvar(original);
     await repository.salvar({ ...original, nome: 'IPVA 2027' });
 
-    await expect(repository.listar()).resolves.toEqual([{ ...original, nome: 'IPVA 2027' }]);
+    await expect(repository.listar()).resolves.toEqual([
+      { ...original, nome: 'IPVA 2027' },
+    ]);
   });
 });

@@ -1,7 +1,14 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-const REGRAS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22a', 'wcag22aa'];
+const REGRAS = [
+  'wcag2a',
+  'wcag2aa',
+  'wcag21a',
+  'wcag21aa',
+  'wcag22a',
+  'wcag22aa',
+];
 
 async function violacoes(page: Page): Promise<string[]> {
   const resultado = await new AxeBuilder({ page }).withTags(REGRAS).analyze();
@@ -19,7 +26,9 @@ async function criarProvisionamento(page: Page, valor: string): Promise<void> {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText('Você ainda não criou nenhum provisionamento.')).toBeVisible();
+  await expect(
+    page.getByText('Você ainda não criou nenhum provisionamento.'),
+  ).toBeVisible();
 });
 
 test('lista vazia', async ({ page }) => {
@@ -34,7 +43,9 @@ test('provisionamento criado', async ({ page }) => {
 
 test('erro de validação', async ({ page }) => {
   await criarProvisionamento(page, 'abc');
-  await expect(page.getByRole('status')).toHaveText('Informe um valor monetário válido.');
+  await expect(page.getByRole('status')).toHaveText(
+    'Informe um valor monetário válido.',
+  );
   expect(await violacoes(page)).toEqual([]);
 });
 
@@ -46,6 +57,10 @@ test('tela estreita', async ({ page }) => {
 });
 
 test('a verificação detecta uma violação', async ({ page }) => {
-  await page.evaluate(() => document.querySelector('main')?.append(document.createElement('button')));
-  expect(await violacoes(page)).toContainEqual(expect.stringContaining('button-name'));
+  await page.evaluate(() =>
+    document.querySelector('main')?.append(document.createElement('button')),
+  );
+  expect(await violacoes(page)).toContainEqual(
+    expect.stringContaining('button-name'),
+  );
 });

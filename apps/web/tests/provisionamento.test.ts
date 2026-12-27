@@ -14,7 +14,11 @@ describe('criarProvisionamento', () => {
   it('normaliza e cria um provisionamento válido', () => {
     expect(
       criarProvisionamento(
-        { nome: '  IPVA  ', valorAlvoCentavos: 180_000, dataAlvo: '2027-01-10' },
+        {
+          nome: '  IPVA  ',
+          valorAlvoCentavos: 180_000,
+          dataAlvo: '2027-01-10',
+        },
         dependencias,
       ),
     ).toEqual({
@@ -36,7 +40,11 @@ describe('criarProvisionamento', () => {
       mensagem: 'maior que zero',
     },
     {
-      entrada: { nome: 'IPVA', valorAlvoCentavos: 10.5, dataAlvo: '2027-01-10' },
+      entrada: {
+        nome: 'IPVA',
+        valorAlvoCentavos: 10.5,
+        dataAlvo: '2027-01-10',
+      },
       mensagem: 'maior que zero',
     },
     {
@@ -57,7 +65,10 @@ describe('converterValorParaCentavos', () => {
     expect(converterValorParaCentavos(valor)).toBe(centavos);
   });
 
-  it.each(['', 'abc', '10,999', '-1', '1.2.3'])('rejeita o valor inválido %s', (valor) => {
-    expect(() => converterValorParaCentavos(valor)).toThrow(ErroDeValidacao);
-  });
+  it.each(['', 'abc', '10,999', '-1', '1.2.3'])(
+    'rejeita o valor inválido %s',
+    (valor) => {
+      expect(() => converterValorParaCentavos(valor)).toThrow(ErroDeValidacao);
+    },
+  );
 });

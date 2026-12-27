@@ -12,7 +12,9 @@ export class IndexedDbProvisionamentoRepository implements ProvisionamentoReposi
     const banco = await this.abrirBanco();
 
     try {
-      await executarTransacao(banco, 'readwrite', (store) => store.put(provisionamento));
+      await executarTransacao(banco, 'readwrite', (store) =>
+        store.put(provisionamento),
+      );
     } finally {
       banco.close();
     }
@@ -46,7 +48,10 @@ function abrirBancoPadrao(): Promise<IDBDatabase> {
       }
     };
     requisicao.onsuccess = () => resolve(requisicao.result);
-    requisicao.onerror = () => reject(requisicao.error ?? new Error('Não foi possível abrir o banco local.'));
+    requisicao.onerror = () =>
+      reject(
+        requisicao.error ?? new Error('Não foi possível abrir o banco local.'),
+      );
   });
 }
 
@@ -63,8 +68,12 @@ function executarTransacao<T = void>(
     requisicao.onsuccess = () => {
       resultado = requisicao.result;
     };
-    requisicao.onerror = () => reject(requisicao.error ?? new Error('Falha ao acessar os dados locais.'));
+    requisicao.onerror = () =>
+      reject(
+        requisicao.error ?? new Error('Falha ao acessar os dados locais.'),
+      );
     transacao.oncomplete = () => resolve(resultado);
-    transacao.onabort = () => reject(transacao.error ?? new Error('A transação local foi cancelada.'));
+    transacao.onabort = () =>
+      reject(transacao.error ?? new Error('A transação local foi cancelada.'));
   });
 }
