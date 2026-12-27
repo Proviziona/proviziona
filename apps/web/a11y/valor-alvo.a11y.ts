@@ -42,6 +42,18 @@ async function observarMensagem(page: Page): Promise<() => Promise<string[]>> {
   return () => textos.jsonValue();
 }
 
+/** Arrasta com o mouse um texto selecionado na página até o campo. */
+async function arrastar(page: Page, texto: string): Promise<void> {
+  await page.evaluate((conteudo) => {
+    const origem = document.createElement('span');
+    origem.id = 'origem-do-arraste';
+    origem.textContent = conteudo;
+    document.body.prepend(origem);
+    getSelection()?.selectAllChildren(origem);
+  }, texto);
+  await page.locator('#origem-do-arraste').dragTo(campo(page));
+}
+
 test.beforeEach(async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
@@ -333,3 +345,38 @@ test('o aviso some no envio', async ({ page }) => {
     .poll(textos)
     .toEqual(['', 'Provisionamento criado neste dispositivo.']);
 });
+
+for (const inicial of ['', '20,00']) {
+  const onde = inicial ? `sobre ${inicial}` : 'no campo vazio';
+
+  test(`arrastar 1500 ${onde} mostra 1.500,00`, async ({ page }) => {
+    await page.keyboard.type(inicial);
+    await arrastar(page, '1500');
+    await expect(campo(page)).toHaveValue('1.500,00');
+    await expect(page.getByRole('status')).toHaveText('');
+  });
+
+  test(`arrastar 2.50.0 ${onde} avisa e não altera`, async ({ page }) => {
+    await page.keyboard.type(inicial);
+    await arrastar(page, '2.50.0');
+    await expect(page.getByRole('status')).toHaveText(AVISO);
+    await expect(campo(page)).toHaveValue(inicial);
+  });
+
+  test(`inserir 1500 de uma vez ${onde} mostra 1.500,00`, async ({ page }) => {
+    await page.keyboard.type(inicial);
+    await page.keyboard.insertText('1500');
+    expect(await valorComCursor(page)).toBe('1.500,00|');
+    await expect(campo(page)).toBeFocused();
+  });
+
+  test(`inserir abc de uma vez ${onde} avisa e não altera`, async ({
+    page,
+  }) => {
+    await page.keyboard.type(inicial);
+    await page.keyboard.insertText('abc');
+    await expect(page.getByRole('status')).toHaveText(AVISO);
+    await expect(campo(page)).toHaveValue(inicial);
+    await expect(campo(page)).toBeFocused();
+  });
+}
