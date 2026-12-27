@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+const AVISO = 'Valor alvo: o texto colado não é um valor válido.';
+
 const campo = (page: Page) => page.getByLabel('Valor alvo');
 
 async function colar(page: Page, texto: string): Promise<void> {
@@ -23,6 +25,21 @@ async function valorComCursor(page: Page): Promise<string> {
     }
     return `${value.slice(0, selectionStart)}|${value.slice(selectionStart)}`;
   });
+}
+
+/** Registra cada texto escrito na área de mensagens; '' é uma limpeza. */
+async function observarMensagem(page: Page): Promise<() => Promise<string[]>> {
+  const textos = await page.getByRole('status').evaluateHandle((status) => {
+    const registrados: string[] = [];
+    new MutationObserver((mudancas) => {
+      for (const { type, target, addedNodes } of mudancas) {
+        const no = type === 'characterData' ? target : addedNodes[0];
+        registrados.push(no?.textContent ?? '');
+      }
+    }).observe(status, { childList: true, characterData: true, subtree: true });
+    return registrados;
+  });
+  return () => textos.jsonValue();
 }
 
 test.beforeEach(async ({ page, context }) => {
@@ -228,4 +245,91 @@ test('o provisionamento criado tem o valor mostrado', async ({ page }) => {
 
   await expect(page.getByRole('listitem')).toContainText(/R\$\s1\.234,56/);
   await expect(campo(page)).toHaveValue('');
+});
+
+for (const texto of ['abc', '2.50.0']) {
+  test(`colar ${texto} avisa e mantém o campo e o foco`, async ({ page }) => {
+    await colar(page, texto);
+    await expect(page.getByRole('status')).toHaveText(AVISO);
+    await expect(campo(page)).toHaveValue('');
+    await expect(campo(page)).toBeFocused();
+  });
+
+  test(`colar ${texto} sobre um valor avisa e mantém o campo e o foco`, async ({
+    page,
+  }) => {
+    await page.keyboard.type('150000');
+    await page.keyboard.press('ControlOrMeta+A');
+    await colar(page, texto);
+    await expect(page.getByRole('status')).toHaveText(AVISO);
+    await expect(campo(page)).toHaveValue('1.500,00');
+    await expect(campo(page)).toBeFocused();
+  });
+}
+
+test('nova colagem recusada limpa e reescreve o aviso', async ({ page }) => {
+  await colar(page, 'abc');
+  await expect(page.getByRole('status')).toHaveText(AVISO);
+
+  const textos = await observarMensagem(page);
+  await colar(page, 'abc');
+
+  await expect.poll(textos).toEqual(['', AVISO]);
+});
+
+for (const { edicao, editar, resultado } of [
+  {
+    edicao: 'digitar um número',
+    editar: (page: Page) => page.keyboard.press('1'),
+    resultado: '15.000,01',
+  },
+  {
+    edicao: 'apagar',
+    editar: (page: Page) => page.keyboard.press('Backspace'),
+    resultado: '150,00',
+  },
+  {
+    edicao: 'colar um valor válido',
+    editar: (page: Page) => colar(page, '20'),
+    resultado: '20,00',
+  },
+]) {
+  test(`o aviso some ao ${edicao}`, async ({ page }) => {
+    await page.keyboard.type('150000');
+    await colar(page, 'abc');
+    await expect(page.getByRole('status')).toHaveText(AVISO);
+
+    await editar(page);
+
+    await expect(campo(page)).toHaveValue(resultado);
+    await expect(page.getByRole('status')).toHaveText('');
+  });
+}
+
+test('o aviso continua depois de uma letra, que não é aceita', async ({
+  page,
+}) => {
+  await colar(page, 'abc');
+  await expect(page.getByRole('status')).toHaveText(AVISO);
+
+  await page.keyboard.press('a');
+
+  await expect(campo(page)).toHaveValue('');
+  await expect(page.getByRole('status')).toHaveText(AVISO);
+});
+
+test('o aviso some no envio', async ({ page }) => {
+  await page.getByLabel('Nome').fill('IPVA');
+  await page.getByLabel('Data alvo').fill('2027-01-15');
+  await campo(page).focus();
+  await page.keyboard.type('150000');
+  await colar(page, 'abc');
+  await expect(page.getByRole('status')).toHaveText(AVISO);
+
+  const textos = await observarMensagem(page);
+  await page.getByRole('button', { name: 'Criar provisionamento' }).click();
+
+  await expect
+    .poll(textos)
+    .toEqual(['', 'Provisionamento criado neste dispositivo.']);
 });
