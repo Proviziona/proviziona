@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0abe49bead2eca783785e83480d16042",
+    "content-hash": "0797d1f549eee32501b5100603b16204",
     "packages": [
         {
             "name": "elavora/api-framework",
@@ -2052,5 +2052,5 @@
         "php": ">=8.4"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

@@ -1,8 +1,8 @@
 {
-    "name": "elavora/api-skeleton",
-    "description": "Projeto base para APIs construidas com o framework Elavora.",
+    "name": "proviziona/server",
+    "description": "API do Proviziona.",
     "type": "project",
-    "license": "MIT",
+    "license": "AGPL-3.0-or-later",
     "require": {
         "php": ">=8.4",
         "elavora/api-framework": "^6.0"
