@@ -143,6 +143,25 @@ describe('interface do aplicativo', () => {
     );
   });
 
+  it('não mostra a lista como vazia antes da primeira leitura', async () => {
+    const vazia = 'Você ainda não criou nenhum provisionamento.';
+    let concluirLeitura = (): void => {};
+    vi.spyOn(repository, 'listar').mockReturnValue(
+      new Promise((resolve) => {
+        concluirLeitura = () => resolve([]);
+      }),
+    );
+
+    const montagem = montarApp(raiz, service);
+    await aguardarMicrotarefas();
+    expect(raiz.textContent).toContain('Seus provisionamentos');
+    expect(raiz.textContent).not.toContain(vazia);
+
+    concluirLeitura();
+    await montagem;
+    expect(raiz.textContent).toContain(vazia);
+  });
+
   it('não mostra letras digitadas no valor alvo', async () => {
     await montarApp(raiz, service);
     const valor = obter<HTMLInputElement>('input[name="valor"]');
