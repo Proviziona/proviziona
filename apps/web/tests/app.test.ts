@@ -94,6 +94,19 @@ describe('interface do aplicativo', () => {
     expect(valor.value).toBe('');
   });
 
+  it('limpa o nome e a data depois de criar', async () => {
+    await montarApp(raiz, service);
+    preencher('input[name="nome"]', 'IPVA');
+    preencher('input[name="valor"]', '1500,00');
+    preencher('input[name="dataAlvo"]', '2027-01-15');
+
+    await enviar();
+
+    expect(repository.itens).toHaveLength(1);
+    expect(obter<HTMLInputElement>('input[name="nome"]').value).toBe('');
+    expect(obter<HTMLInputElement>('input[name="dataAlvo"]').value).toBe('');
+  });
+
   it('não mostra letras digitadas no valor alvo', async () => {
     await montarApp(raiz, service);
     const valor = obter<HTMLInputElement>('input[name="valor"]');
@@ -102,6 +115,13 @@ describe('interface do aplicativo', () => {
 
     expect(valor.value).toBe('0,15');
   });
+
+  async function enviar(): Promise<void> {
+    obter<HTMLFormElement>('#form-provisionamento').dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await aguardarMicrotarefas();
+  }
 
   function preencher(seletor: string, valor: string): void {
     const campo = obter<HTMLInputElement>(seletor);
