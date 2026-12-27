@@ -30,7 +30,7 @@ button:hover { background: #11623d; }
 .lista { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .provisionamento { display: flex; align-items: center; justify-content: space-between; padding: 18px; border: 1px solid #d9d7ce; border-radius: 12px; background: #faf9f5; }
 .provisionamento div { display: grid; gap: 4px; }
-.provisionamento span, .vazio { color: #68726c; font-size: .88rem; }
+.provisionamento span, .vazio { color: #5f6963; font-size: .88rem; }
 .vazio { padding: 28px; border: 1px dashed #b8beb9; border-radius: 12px; text-align: center; }
 
 @media (max-width: 520px) {

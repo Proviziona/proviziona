@@ -30,6 +30,21 @@ e fornece o comando `tsc`; `typescript` é a versão 6, usada só pelo
 `typescript-eslint`, que ainda não aceita a 7 como pacote principal. Quando
 aceitar, basta voltar a uma única dependência `typescript`.
 
+## Acessibilidade
+
+A CI abre o app em um navegador real e o verifica com o axe, segundo a WCAG 2.2, níveis A e AA. Qualquer violação reprova o check `Verificar app`.
+
+Para executar, depois de `npm ci`:
+
+```sh
+docker run --rm --ipc=host -v "${PWD}/apps/web:/app" -w /app mcr.microsoft.com/playwright:v1.66.1-noble npm run test:a11y
+```
+
+- Toda tela ou estado novo precisa de um caso em `a11y/`: vazio, com dados, sucesso, erro e tela estreita.
+- Uma exceção deve desativar somente a regra necessária, com a justificativa em comentário no próprio caso.
+- A versão da imagem deve ser igual à de `@playwright/test` no `package.json`.
+- A ferramenta encontra só parte dos problemas. Ordem do foco, uso com teclado, sentido dos textos e leitor de tela precisam de revisão à parte.
+
 ## Persistência
 
 No navegador, os dados ficam no IndexedDB, no banco `proviziona-local`. A
