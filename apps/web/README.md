@@ -78,7 +78,8 @@ O componente é `src/ui/TelaInicial.vue`. O `src/ui/App.vue` decide qual tela mo
 Ao tocar em "Criar meu primeiro plano", a tela inicial desliza 64px para a esquerda e some, e o cadastro entra 64px pela direita. O movimento dura 0,28s e a opacidade, 0,2s.
 
 - Com a opção de reduzir movimento ligada no sistema, a troca é imediata.
-- O foco vai para Nome logo no toque, sem esperar a animação e sem rolar a tela.
+- O foco vai para Nome logo no toque, sem esperar a animação.
+- O cadastro abre no topo. A página só rola se o Nome estiver fora da área visível, como em telas baixas ou com zoom.
 - Durante a animação, a tela que sai não recebe foco nem é lida por leitores de tela. No fim, ela é removida.
 - A troca não cria rolagem lateral.
 - Abrir o app direto no cadastro não anima.
