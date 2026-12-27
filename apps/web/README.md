@@ -23,12 +23,32 @@ docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm ci
 docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run check
 ```
 
-`npm run check` executa lint, verificação de tipos, testes e build.
+`npm run check` executa, nesta ordem, verificação de formatação, lint,
+verificação de tipos, testes e build. Para na primeira falha.
 
 O projeto instala duas versões do TypeScript: `@typescript/native` é o TypeScript 7
 e fornece o comando `tsc`; `typescript` é a versão 6, usada só pelo
 `typescript-eslint`, que ainda não aceita a 7 como pacote principal. Quando
 aceitar, basta voltar a uma única dependência `typescript`.
+
+## Formatação
+
+O Prettier define o formato do código. Para formatar os arquivos, depois de `npm ci`:
+
+```sh
+docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run format
+```
+
+Para só verificar, sem alterar nada:
+
+```sh
+docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run format:check
+```
+
+- A configuração fica em `.prettierrc.json` e as exclusões, em `.prettierignore`.
+- O EditorConfig cuida do básico em qualquer editor, o Prettier do formato e o ESLint da qualidade do código, sem regras de estilo.
+- O container monta só `apps/web` e não enxerga o `.editorconfig` da raiz. Por isso, as opções equivalentes ficam explícitas no `.prettierrc.json`. Ao mudar um, mude o outro.
+- Na CI, o check `Verificar app` reprova código fora do padrão antes dos testes. A CI nunca formata nem faz commits.
 
 ## Acessibilidade
 
