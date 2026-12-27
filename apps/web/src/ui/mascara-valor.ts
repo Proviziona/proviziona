@@ -8,6 +8,8 @@ export interface ConteudoDoCampo {
   cursor: number;
 }
 
+const FORA_DO_VALOR = /[^\d.,]/;
+
 /**
  * Formata o que ficou no campo depois de digitar ou apagar.
  * `tipo` e `digitado` são o `inputType` e o `data` do evento.
@@ -26,7 +28,10 @@ export function aplicarEdicao(
   let depois = somenteDigitos(editado.valor.slice(editado.cursor));
 
   // Só o ponto ou a vírgula saiu: apaga o dígito vizinho.
-  if (antes + depois === somenteDigitos(anterior)) {
+  if (
+    antes + depois === somenteDigitos(anterior) &&
+    !FORA_DO_VALOR.test(anterior)
+  ) {
     if (/^delete.*Backward$/.test(tipo)) antes = antes.slice(0, -1);
     if (/^delete.*Forward$/.test(tipo)) depois = depois.slice(1);
   }
@@ -40,6 +45,24 @@ export function aplicarEdicao(
   const valor = apagouTudo ? '' : formatarDigitos(digitos);
 
   return { valor, cursor: posicaoAntesDosUltimos(valor, depois.length) };
+}
+
+/**
+ * Formata o que ficou no campo no fim de uma composição. Um texto recusado que
+ * mudou os dígitos continua no campo, e o envio avisa que ele não é válido:
+ * voltar ao valor anterior faria o envio gravar um valor que não estava à vista.
+ */
+export function aplicarComposicao(
+  anterior: string,
+  editado: ConteudoDoCampo,
+): ConteudoDoCampo {
+  const digitos = somenteDigitos(editado.valor);
+  const recusado =
+    FORA_DO_VALOR.test(editado.valor) ||
+    Number(digitos) > Number.MAX_SAFE_INTEGER;
+
+  if (recusado && digitos !== somenteDigitos(anterior)) return editado;
+  return aplicarEdicao(anterior, editado, '', null);
 }
 
 /** Volta ao valor anterior, com o cursor onde a edição recusada foi feita. */

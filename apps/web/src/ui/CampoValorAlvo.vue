@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useTemplateRef, watch } from 'vue';
 import {
+  aplicarComposicao,
   aplicarEdicao,
   desfazerEdicao,
   ehTextoInserido,
@@ -19,50 +20,41 @@ watch(valor, (novo) => {
   atual = novo;
 });
 
-// Texto em composição, usada por alguns teclados; nulo quando não há nenhuma.
-// Alterar o campo no meio dela repete o que já foi digitado. Por isso, a máscara
-// só é aplicada no fim.
-let emComposicao: string | null = null;
-let substituiSelecao = false;
+// Alguns teclados compõem o texto antes de confirmar; nulo quando não há
+// composição. Alterar o campo no meio dela repete o que já foi digitado. Por
+// isso, a máscara só é aplicada no fim.
+let composicao: { substituiSelecao: boolean; cancelada: boolean } | null = null;
 
 function aoIniciarComposicao(evento: CompositionEvent): void {
-  emComposicao = '';
   // Sem trecho selecionado, o teclado pode estar recompondo o próprio valor.
-  substituiSelecao = evento.data !== '';
+  composicao = { substituiSelecao: evento.data !== '', cancelada: false };
 }
 
 function aoEditar(evento: Event): void {
   // Um evento sem tipo é um preenchimento automático ou por script.
   const { inputType: tipo = '', data = null } = evento as Partial<InputEvent>;
-  if (emComposicao !== null) {
-    // Apagar não informa o texto que restou; ele é lido do campo no fim.
-    if (data !== null) emComposicao = data;
+  if (composicao) {
+    // Cancelar e apagar chegam sem texto; só o cancelamento devolve o trecho.
+    composicao.cancelada =
+      composicao.substituiSelecao && !data && !tipo.startsWith('deleteContent');
     return;
   }
   editar(evento.target as HTMLInputElement, tipo, data);
 }
 
-function aoTerminarComposicao(evento: CompositionEvent): void {
-  // Depois do envio, a composição já foi encerrada.
-  if (emComposicao === null) return;
-  emComposicao = evento.data;
+function aoTerminarComposicao(): void {
+  if (composicao?.cancelada && entrada.value) {
+    mostrar(entrada.value, desfazerEdicao(atual, lerCampo(entrada.value)));
+    composicao = null;
+  }
   encerrarComposicao();
 }
 
-/**
- * Aplica a máscara ao que ficou no campo. Sem texto, a composição sobre um
- * trecho selecionado foi cancelada, e o trecho volta.
- */
+/** Aplica a máscara ao que está no campo, como no envio do formulário. */
 function encerrarComposicao(): void {
-  if (emComposicao === null || !entrada.value) return;
-  const texto = emComposicao;
-  emComposicao = null;
-
-  if (!texto && substituiSelecao) {
-    mostrar(entrada.value, desfazerEdicao(atual, lerCampo(entrada.value)));
-  } else {
-    editar(entrada.value, 'insertCompositionText', texto);
-  }
+  if (!composicao || !entrada.value) return;
+  composicao = null;
+  aceitar(entrada.value, aplicarComposicao(atual, lerCampo(entrada.value)));
 }
 
 defineExpose({ encerrarComposicao });
@@ -85,7 +77,10 @@ function editar(
     return;
   }
 
-  const conteudo = aplicarEdicao(atual, editado, tipo, texto);
+  aceitar(campo, aplicarEdicao(atual, editado, tipo, texto));
+}
+
+function aceitar(campo: HTMLInputElement, conteudo: ConteudoDoCampo): void {
   if (conteudo.valor !== atual) emit('edicaoAceita');
   mostrar(campo, conteudo);
 }
