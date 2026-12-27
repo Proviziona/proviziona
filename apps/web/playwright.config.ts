@@ -7,5 +7,8 @@ export default defineConfig({
   forbidOnly: true,
   reporter: 'list',
   use: { baseURL: 'http://localhost:4173', locale: 'pt-BR' },
-  webServer: { command: 'npm run build && npx vite preview --port 4173 --strictPort', url: 'http://localhost:4173' },
+  webServer: {
+    command: 'npm run build && npx vite preview --port 4173 --strictPort',
+    url: 'http://localhost:4173',
+  },
 });

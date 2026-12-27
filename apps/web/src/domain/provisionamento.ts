@@ -31,7 +31,10 @@ export function criarProvisionamento(
     throw new ErroDeValidacao('Informe o nome do provisionamento.');
   }
 
-  if (!Number.isSafeInteger(entrada.valorAlvoCentavos) || entrada.valorAlvoCentavos <= 0) {
+  if (
+    !Number.isSafeInteger(entrada.valorAlvoCentavos) ||
+    entrada.valorAlvoCentavos <= 0
+  ) {
     throw new ErroDeValidacao('Informe um valor maior que zero.');
   }
 

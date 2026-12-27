@@ -47,9 +47,15 @@ export async function montarApp(
     </main>
   `;
 
-  const formulario = obterElemento<HTMLFormElement>(elemento, '#form-provisionamento');
+  const formulario = obterElemento<HTMLFormElement>(
+    elemento,
+    '#form-provisionamento',
+  );
   const mensagem = obterElemento<HTMLParagraphElement>(elemento, '#mensagem');
-  const lista = obterElemento<HTMLDivElement>(elemento, '#lista-provisionamentos');
+  const lista = obterElemento<HTMLDivElement>(
+    elemento,
+    '#lista-provisionamentos',
+  );
 
   const atualizarLista = async () => {
     renderizarLista(lista, await service.listar());
@@ -63,7 +69,9 @@ export async function montarApp(
     try {
       await service.criar({
         nome: String(dados.get('nome') ?? ''),
-        valorAlvoCentavos: converterValorParaCentavos(String(dados.get('valor') ?? '')),
+        valorAlvoCentavos: converterValorParaCentavos(
+          String(dados.get('valor') ?? ''),
+        ),
         dataAlvo: String(dados.get('dataAlvo') ?? ''),
       });
       formulario.reset();
@@ -71,16 +79,22 @@ export async function montarApp(
       await atualizarLista();
     } catch (erro) {
       mensagem.textContent =
-        erro instanceof ErroDeValidacao ? erro.message : 'Não foi possível salvar no dispositivo.';
+        erro instanceof ErroDeValidacao
+          ? erro.message
+          : 'Não foi possível salvar no dispositivo.';
     }
   });
 
   await atualizarLista();
 }
 
-function renderizarLista(elemento: HTMLElement, itens: Provisionamento[]): void {
+function renderizarLista(
+  elemento: HTMLElement,
+  itens: Provisionamento[],
+): void {
   if (itens.length === 0) {
-    elemento.innerHTML = '<p class="vazio">Você ainda não criou nenhum provisionamento.</p>';
+    elemento.innerHTML =
+      '<p class="vazio">Você ainda não criou nenhum provisionamento.</p>';
     return;
   }
 
@@ -105,7 +119,10 @@ function escaparHtml(valor: string): string {
   return elemento.innerHTML;
 }
 
-function obterElemento<T extends Element>(raiz: ParentNode, seletor: string): T {
+function obterElemento<T extends Element>(
+  raiz: ParentNode,
+  seletor: string,
+): T {
   const elemento = raiz.querySelector<T>(seletor);
   if (!elemento) {
     throw new Error(`Elemento obrigatório ausente: ${seletor}`);

@@ -40,7 +40,9 @@ describe('interface do aplicativo', () => {
 
     await montarApp(raiz, service);
 
-    expect(raiz.textContent).toContain('Você ainda não criou nenhum provisionamento.');
+    expect(raiz.textContent).toContain(
+      'Você ainda não criou nenhum provisionamento.',
+    );
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -69,7 +71,9 @@ describe('interface do aplicativo', () => {
     expect(raiz.innerHTML).not.toContain('<2027>');
     expect(raiz.textContent).toMatch(/R\$\s+1\.500,00/);
     expect(raiz.textContent).toContain('15/01/2027');
-    expect(raiz.textContent).toContain('Provisionamento criado neste dispositivo.');
+    expect(raiz.textContent).toContain(
+      'Provisionamento criado neste dispositivo.',
+    );
   });
 
   function preencher(seletor: string, valor: string): void {
