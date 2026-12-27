@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const AVISO = 'Valor alvo: o texto colado não é um valor válido.';
+const AVISO =
+  'Valor alvo: o texto colado não é um valor válido. Exemplo: 1.500,00.';
 
 const campo = (page: Page) => page.getByLabel('Valor alvo');
 
