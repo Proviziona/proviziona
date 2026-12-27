@@ -5,6 +5,7 @@
     "license": "AGPL-3.0-or-later",
     "require": {
         "php": ">=8.4",
+        "elavora/api-database-postgresql": "^3.0",
         "elavora/api-framework": "^6.0"
     },
     "autoload": {

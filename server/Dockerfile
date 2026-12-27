@@ -6,8 +6,8 @@ FROM php:8.4-cli-alpine AS runtime
 # projeto. A imagem base permanece pequena quando nenhum modulo opcional e usado.
 ARG INSTALL_REDIS=0
 ARG INSTALL_APCU=0
-ARG INSTALL_MYSQL=0
-ARG INSTALL_POSTGRESQL=0
+# O PostgreSQL e o banco do servidor, por isso vem ligado.
+ARG INSTALL_POSTGRESQL=1
 
 WORKDIR /app
 
@@ -23,9 +23,6 @@ RUN if [ "$INSTALL_REDIS" = "1" ]; then \
         && docker-php-ext-enable apcu \
         && printf '%s\n' 'apc.enable_cli=1' > /usr/local/etc/php/conf.d/apcu-cli.ini \
         && apk del .apcu-build-deps; \
-    fi \
-    && if [ "$INSTALL_MYSQL" = "1" ]; then \
-        docker-php-ext-install pdo_mysql; \
     fi \
     && if [ "$INSTALL_POSTGRESQL" = "1" ]; then \
         apk add --no-cache libpq-dev \

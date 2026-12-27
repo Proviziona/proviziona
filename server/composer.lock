@@ -4,8 +4,103 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0797d1f549eee32501b5100603b16204",
+    "content-hash": "084a30643c29c526b79d204ef5647090",
     "packages": [
+        {
+            "name": "elavora/api-database-pdo",
+            "version": "3.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Elavora/api-database-pdo.git",
+                "reference": "6ec5f94252b05b3380b0b0648f7b8557eb92324c"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Elavora/api-database-pdo/zipball/6ec5f94252b05b3380b0b0648f7b8557eb92324c",
+                "reference": "6ec5f94252b05b3380b0b0648f7b8557eb92324c",
+                "shasum": ""
+            },
+            "require": {
+                "elavora/api-framework": "^4.1 || ^5.0 || ^6.0",
+                "ext-pdo": "*",
+                "php": ">=8.4"
+            },
+            "require-dev": {
+                "elavora/code-standards": "^2.0",
+                "phpstan/phpstan": "^2.2",
+                "phpunit/phpunit": "^10.5 || ^11.0 || ^12.0"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "3.0-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Elavora\\Api\\Extension\\DatabasePdo\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Fabrica PDO opcional para o framework Elavora",
+            "support": {
+                "issues": "https://github.com/Elavora/api-database-pdo/issues",
+                "source": "https://github.com/Elavora/api-database-pdo/tree/3.1.0"
+            },
+            "time": "2026-11-29T03:25:51+00:00",
+            "published-time": "2026-11-29T18:00:00+00:00"
+        },
+        {
+            "name": "elavora/api-database-postgresql",
+            "version": "3.0.6",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Elavora/api-database-postgresql.git",
+                "reference": "4e3fa94c43bfe5fd9e3f8696773e2f64ce9fd3a8"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Elavora/api-database-postgresql/zipball/4e3fa94c43bfe5fd9e3f8696773e2f64ce9fd3a8",
+                "reference": "4e3fa94c43bfe5fd9e3f8696773e2f64ce9fd3a8",
+                "shasum": ""
+            },
+            "require": {
+                "elavora/api-database-pdo": "^3.0",
+                "elavora/api-framework": "^4.1 || ^5.0 || ^6.0",
+                "ext-pdo_pgsql": "*",
+                "php": ">=8.4"
+            },
+            "require-dev": {
+                "elavora/code-standards": "^2.0",
+                "phpstan/phpstan": "^2.2",
+                "phpunit/phpunit": "^10.5 || ^11.0 || ^12.0"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-main": "3.0-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Elavora\\Api\\Extension\\DatabasePostgreSql\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "description": "Extensao PostgreSQL opcional para o framework Elavora",
+            "support": {
+                "issues": "https://github.com/Elavora/api-database-postgresql/issues",
+                "source": "https://github.com/Elavora/api-database-postgresql/tree/3.0.6"
+            },
+            "time": "2026-11-24T23:15:15+00:00",
+            "published-time": "2026-11-24T23:15:31+00:00"
+        },
         {
             "name": "elavora/api-framework",
             "version": "6.4.3",
