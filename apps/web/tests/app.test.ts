@@ -93,6 +93,17 @@ describe('interface do aplicativo', () => {
     expect(raiz.textContent).not.toMatch(/backup/i);
   });
 
+  it('se a leitura falhar na abertura, mostra o cadastro e não a tela inicial', async () => {
+    vi.spyOn(repository, 'listar').mockRejectedValue(
+      new Error('Falha de leitura'),
+    );
+
+    await expect(montarApp(raiz, service)).rejects.toThrow('Falha de leitura');
+
+    expect(cadastro()).not.toBeNull();
+    expect(botao(BOTAO_INICIAL)).toBeUndefined();
+  });
+
   it('cria e lista um provisionamento pelo formulário', async () => {
     await abrirCadastro();
     preencher('input[name="nome"]', 'IPVA <2027>');
