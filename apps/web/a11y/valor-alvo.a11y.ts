@@ -499,6 +499,32 @@ for (const { trecho, fim } of [
   });
 }
 
+for (const { onde, inicial } of [
+  { onde: 'sobre 10,00 selecionado', inicial: '1000' },
+  { onde: 'no campo vazio', inicial: '' },
+]) {
+  test(`apagar dentro da composição ${onde} e enviar grava o que restou`, async ({
+    page,
+  }) => {
+    await page.getByLabel('Nome').fill('IPVA');
+    await page.getByLabel('Data alvo').fill('2027-01-15');
+    await campo(page).focus();
+    await page.keyboard.type(inicial);
+    await campo(page).selectText();
+    const compor = await iniciarComposicao(page);
+    await compor('250');
+    await page.keyboard.press('Backspace');
+    await expect(campo(page)).toHaveValue('25');
+
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByRole('status')).toHaveText(
+      'Provisionamento criado neste dispositivo.',
+    );
+    await expect(page.getByRole('listitem')).toHaveText(/R\$\s0,25$/);
+  });
+}
+
 test('compor 1, 15, 150 e 1500 não repete dígitos', async ({ page }) => {
   const compor = await iniciarComposicao(page);
   const mostrados: string[] = [];
