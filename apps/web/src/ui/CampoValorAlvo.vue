@@ -23,12 +23,20 @@ watch(valor, (novo) => {
 // Alterar o campo no meio dela repete o que já foi digitado. Por isso, a máscara
 // só é aplicada no fim.
 let emComposicao: string | null = null;
+let substituiSelecao = false;
+
+function aoIniciarComposicao(evento: CompositionEvent): void {
+  emComposicao = '';
+  // Sem trecho selecionado, o teclado pode estar recompondo o próprio valor.
+  substituiSelecao = evento.data !== '';
+}
 
 function aoEditar(evento: Event): void {
   // Um evento sem tipo é um preenchimento automático ou por script.
   const { inputType: tipo = '', data = null } = evento as Partial<InputEvent>;
   if (emComposicao !== null) {
-    emComposicao = data ?? '';
+    // Apagar não informa o texto que restou; ele é lido do campo no fim.
+    if (data !== null) emComposicao = data;
     return;
   }
   editar(evento.target as HTMLInputElement, tipo, data);
@@ -41,14 +49,20 @@ function aoTerminarComposicao(evento: CompositionEvent): void {
   encerrarComposicao();
 }
 
-/** Aplica a máscara ao texto em composição. Sem texto, ela foi cancelada. */
+/**
+ * Aplica a máscara ao que ficou no campo. Sem texto, a composição sobre um
+ * trecho selecionado foi cancelada, e o trecho volta.
+ */
 function encerrarComposicao(): void {
   if (emComposicao === null || !entrada.value) return;
   const texto = emComposicao;
   emComposicao = null;
 
-  if (texto) editar(entrada.value, 'insertCompositionText', texto);
-  else mostrar(entrada.value, desfazerEdicao(atual, lerCampo(entrada.value)));
+  if (!texto && substituiSelecao) {
+    mostrar(entrada.value, desfazerEdicao(atual, lerCampo(entrada.value)));
+  } else {
+    editar(entrada.value, 'insertCompositionText', texto);
+  }
 }
 
 defineExpose({ encerrarComposicao });
@@ -122,7 +136,7 @@ function mostrar(campo: HTMLInputElement, conteudo: ConteudoDoCampo): void {
       inputmode="numeric"
       placeholder="0,00"
       @input="aoEditar"
-      @compositionstart="emComposicao = ''"
+      @compositionstart="aoIniciarComposicao"
       @compositionend="aoTerminarComposicao"
       @paste.prevent="aoColar"
       @drop.prevent="aoSoltar"
