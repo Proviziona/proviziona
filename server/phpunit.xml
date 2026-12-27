@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="tests/bootstrap.php" colors="true" failOnWarning="true">
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+        <exclude>
+            <directory>app/Worker</directory>
+        </exclude>
+    </source>
+    <testsuites>
+        <testsuite name="Elavora API Skeleton">
+            <directory>tests</directory>
+            <!-- skeleton:inicio -->
+            <exclude>tests/Skeleton</exclude>
+            <!-- skeleton:fim -->
+        </testsuite>
+    </testsuites>
+</phpunit>
