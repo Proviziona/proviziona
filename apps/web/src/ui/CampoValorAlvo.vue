@@ -24,25 +24,33 @@ watch(valor, (novo) => {
 // composição. Alterar o campo no meio dela repete o que já foi digitado. Por
 // isso, a máscara só é aplicada no fim.
 let composicao: { substituiSelecao: boolean; cancelada: boolean } | null = null;
+// No Firefox, o input da última edição vem depois do fim da composição, quando
+// ela já foi aplicada.
+let jaAplicada = false;
 
 function aoIniciarComposicao(evento: CompositionEvent): void {
   // Sem trecho selecionado, o teclado pode estar recompondo o próprio valor.
   composicao = { substituiSelecao: evento.data !== '', cancelada: false };
 }
 
+function antesDeEditar(evento: Event): void {
+  const { inputType: tipo, data } = evento as InputEvent;
+  jaAplicada = false;
+  if (!composicao) return;
+  // Cancelar e apagar chegam sem texto; só o cancelamento devolve o trecho.
+  composicao.cancelada =
+    composicao.substituiSelecao && !data && !tipo.startsWith('deleteContent');
+}
+
 function aoEditar(evento: Event): void {
   // Um evento sem tipo é um preenchimento automático ou por script.
   const { inputType: tipo = '', data = null } = evento as Partial<InputEvent>;
-  if (composicao) {
-    // Cancelar e apagar chegam sem texto; só o cancelamento devolve o trecho.
-    composicao.cancelada =
-      composicao.substituiSelecao && !data && !tipo.startsWith('deleteContent');
-    return;
-  }
+  if (composicao || (jaAplicada && tipo)) return;
   editar(evento.target as HTMLInputElement, tipo, data);
 }
 
 function aoTerminarComposicao(): void {
+  jaAplicada = true;
   if (composicao?.cancelada && entrada.value) {
     mostrar(entrada.value, desfazerEdicao(atual, lerCampo(entrada.value)));
     composicao = null;
@@ -130,6 +138,7 @@ function mostrar(campo: HTMLInputElement, conteudo: ConteudoDoCampo): void {
       required
       inputmode="numeric"
       placeholder="0,00"
+      @beforeinput="antesDeEditar"
       @input="aoEditar"
       @compositionstart="aoIniciarComposicao"
       @compositionend="aoTerminarComposicao"

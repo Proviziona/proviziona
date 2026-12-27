@@ -8,7 +8,7 @@ export interface ConteudoDoCampo {
   cursor: number;
 }
 
-const FORA_DO_VALOR = /[^\d.,]/;
+const FORA_DO_VALOR = /[^\d.,\s]/;
 
 /**
  * Formata o que ficou no campo depois de digitar ou apagar.
@@ -37,8 +37,13 @@ export function aplicarEdicao(
   }
 
   const digitos = antes + depois;
-  if (Number(digitos) > Number.MAX_SAFE_INTEGER) {
-    return desfazerEdicao(anterior, editado);
+  if (ehGrandeDemais(digitos)) {
+    // Um valor que já era grande demais pode ser corrigido aos poucos.
+    const digitosAnteriores = somenteDigitos(anterior);
+    return ehGrandeDemais(digitosAnteriores) &&
+      digitos.length <= digitosAnteriores.length
+      ? editado
+      : desfazerEdicao(anterior, editado);
   }
 
   const apagouTudo = tipo.startsWith('delete') && Number(digitos) === 0;
@@ -57,9 +62,7 @@ export function aplicarComposicao(
   editado: ConteudoDoCampo,
 ): ConteudoDoCampo {
   const digitos = somenteDigitos(editado.valor);
-  const recusado =
-    FORA_DO_VALOR.test(editado.valor) ||
-    Number(digitos) > Number.MAX_SAFE_INTEGER;
+  const recusado = FORA_DO_VALOR.test(editado.valor) || ehGrandeDemais(digitos);
 
   if (recusado && digitos !== somenteDigitos(anterior)) return editado;
   return aplicarEdicao(anterior, editado, '', null);
@@ -118,6 +121,10 @@ function posicaoAntesDosUltimos(valor: string, quantidade: number): number {
     posicao--;
   }
   return posicao;
+}
+
+function ehGrandeDemais(digitos: string): boolean {
+  return Number(digitos) > Number.MAX_SAFE_INTEGER;
 }
 
 function somenteDigitos(texto: string): string {
