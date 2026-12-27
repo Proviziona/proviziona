@@ -115,6 +115,17 @@ describe('IndexedDbProvisionamentoRepository', () => {
     );
   });
 
+  it('lista os ciclos por data-alvo', async () => {
+    // O banco lê por ID; por isso, o ID também está fora da ordem das datas.
+    const ultimo = { ...ipva2028, id: 'ciclo-0' };
+    await repository.salvar(ipva, ultimo);
+    await repository.salvar(ipva, ipva2027);
+
+    const [item] = await repository.listar();
+
+    expect(item?.ciclos).toEqual([ipva2027, ultimo]);
+  });
+
   // Um registro sem ID é recusado pelo banco.
   it.each([
     {
