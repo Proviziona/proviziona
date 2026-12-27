@@ -4,26 +4,39 @@ Este documento registra a direção do projeto. Ele não congela detalhes que ai
 
 ## Objetivos
 
-- funcionar integralmente offline, sem conexão com qualquer servidor;
-- operar sem conexão;
-- manter os dados financeiros acessíveis no dispositivo;
+- funcionar integralmente offline nos aplicativos de celular e desktop, sem conexão com qualquer servidor;
+- manter os dados financeiros acessíveis no dispositivo em que o aplicativo está instalado;
+- oferecer o navegador somente para uso online, sem guardar dados financeiros nele;
 - oferecer sincronização opt-in, paga na nuvem oficial e gratuita no self-host;
 - sincronizar múltiplos dispositivos de forma idempotente quando o recurso estiver habilitado;
 - usar a mesma API e o mesmo protocolo na nuvem oficial e no self-host;
-- atender web e desktop com o mesmo código de aplicativo;
+- atender celular, desktop e navegador com o mesmo código de aplicativo;
 - preservar histórico e autoria das movimentações.
 
 ## Componentes
 
 ```mermaid
 flowchart TD
-    A["Aplicativo"] --> B["SQLite local"]
+    A["Aplicativo de celular ou desktop"] --> B["SQLite local"]
+    H["Navegador"] -- "Somente online" --> D
     B -. "Opt-in: nuvem paga ou self-host" .-> C["Log de mudanças do dispositivo"]
     C -.-> D["API PHP/Elavora"]
-    D --> E["Banco SQL"]
+    D --> E["PostgreSQL"]
     F["Assistente de IA"] -. "MCP" .-> D
     G["Open Finance"] -.-> D
 ```
+
+### Onde os dados ficam
+
+| Versão | Guarda dados no dispositivo | Funciona sem internet |
+|---|---|---|
+| Celular: Android; iOS no futuro | Sim, em SQLite | Sim |
+| Desktop: Windows e Linux | Sim, em SQLite | Sim |
+| Navegador | Não | Não |
+
+Decisão de 27/12/2026, registrada na [#138](https://github.com/Proviziona/proviziona/issues/138). Ela substitui o plano de guardar os dados em SQLite no navegador. No navegador, os dados são lidos e gravados pelo servidor. As funções locais descritas neste documento se referem aos aplicativos de celular e desktop.
+
+O código atual de `apps/web` ainda guarda os dados no navegador e será ajustado.
 
 O SQLite atende imediatamente às operações do usuário e é a fonte operacional do aplicativo. Todas as funções locais devem continuar disponíveis sem conta, plano ou conexão com o servidor. A rede não participa do caminho crítico da interface nem é requisito para ler ou alterar os dados locais.
 
@@ -31,16 +44,18 @@ O servidor só participa quando o usuário ativa voluntariamente um recurso que 
 
 ### Tecnologias
 
-- **Aplicativo:** um único código web em TypeScript, usado no navegador e nas distribuições nativas.
-- **Desktop:** Tauri, empacotando esse mesmo código web.
-- **Mobile:** Capacitor, como já planejado; as plataformas ainda serão definidas.
+- **Aplicativo:** um único código web em TypeScript, com telas em Vue, usado no navegador e nas distribuições nativas.
+- **Desktop:** Tauri, empacotando esse mesmo código web para Windows e Linux.
+- **Celular:** Capacitor, começando pelo Android; o iOS fica para o futuro.
 - **Servidor:** PHP com o framework Elavora. A nuvem oficial e o self-host executam a mesma API.
+- **Banco do servidor:** PostgreSQL, na nuvem oficial e no self-host.
+- **Banco do aplicativo:** SQLite local, somente no celular e no desktop.
 
 ## Estrutura de pastas
 
 ```text
 apps/
-  web/          Aplicativo local-first, base de todas as distribuições
+  web/          Código do aplicativo, base de todas as distribuições
   desktop/      Shell Tauri (previsto; ainda não existe)
 server/         API PHP/Elavora, comum à nuvem oficial e ao self-host
 infra/
@@ -58,8 +73,16 @@ Dentro de `apps/web/src`, as dependências apontam para o domínio:
 domain/         Entidades e regras, sem dependência de interface, banco ou rede
 application/    Casos de uso e contratos de repositório
 infra/          Implementações dos contratos, como a persistência local
-ui/             Interface do usuário
+ui/             Interface do usuário, em componentes Vue
 ```
+
+### Telas em Vue
+
+As telas são montadas com componentes Vue 3. Decisão de 27/12/2026, registrada na [#147](https://github.com/Proviziona/proviziona/issues/147).
+
+- **Motivo:** dividir as telas em componentes, não montar HTML em string e verificar os tipos também na tela.
+- **Limite:** o Vue fica em `ui/`. Domínio, serviço e repositório não dependem dele.
+- **Custo:** o JavaScript do app passou de 5,23 KB para 73,90 KB (compactado, de 2,33 KB para 29,10 KB).
 
 ## Modelo de acesso
 
@@ -76,6 +99,20 @@ O aplicativo local é gratuito e completo. É pago, na nuvem oficial, somente o 
 A disponibilidade do Open Finance no self-host está em aberto porque depende de credenciais e contratos com terceiros.
 
 O cancelamento do plano encerra os serviços de nuvem, mas não remove, bloqueia nem limita os dados e as funções locais. Os níveis, limites e demais condições dos planos serão definidos futuramente.
+
+## Banco de dados
+
+O servidor usa **PostgreSQL**; MySQL foi a alternativa considerada. O aplicativo continua usando SQLite local. Decisão de 26/12/2026.
+
+Consequências:
+
+- a nuvem oficial e o self-host usam o mesmo banco, com o mesmo schema e as mesmas migrations;
+- o servidor se conecta pela extensão [`api-database-postgresql`](https://github.com/Elavora/api-database-postgresql) do Elavora;
+- o projeto não mantém compatibilidade com MySQL no servidor;
+- os schemas do servidor e do aplicativo são independentes: a troca de dados acontece pelo protocolo de sincronização, não pela estrutura das tabelas;
+- mudar de banco depois exigiria reescrever o schema e as migrations e migrar os dados do servidor, sem afetar os dados locais dos usuários.
+
+A versão mínima do PostgreSQL será definida com o schema do servidor.
 
 ## Modelo de domínio
 
@@ -115,12 +152,11 @@ Autenticação, permissões de conta e associação de dispositivos pertencem ao
 
 ## Decisões ainda abertas
 
-- PostgreSQL ou MySQL como banco inicial do servidor;
 - formato final do log de mudanças;
 - política detalhada de resolução de conflitos;
 - criptografia adicional de dados sincronizados;
 - estratégia de migração do banco local e do protocolo;
 - disponibilidade do Open Finance no self-host;
-- plataformas móveis.
+- acesso pelo navegador: se é pago na nuvem oficial e se funciona com o self-host.
 
 Essas decisões devem ser registradas conforme forem implementadas e testadas.

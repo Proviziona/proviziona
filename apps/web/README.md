@@ -23,9 +23,91 @@ docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm ci
 docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run check
 ```
 
-`npm run check` executa lint, verificação de tipos, testes e build.
+`npm run check` executa, nesta ordem, verificação de formatação, lint,
+verificação de tipos, testes e build. Para na primeira falha.
+
+O projeto instala duas versões do TypeScript: `@typescript/native` é o TypeScript 7
+e fornece o comando `tsc`; `typescript` é a versão 6, usada pelo
+`typescript-eslint` e pelo `vue-tsc`, que ainda não aceitam a 7 como pacote
+principal. Quando os dois aceitarem, basta voltar a uma única dependência `typescript`.
+
+## Telas
+
+As telas são componentes Vue em `src/ui`, em arquivos `.vue` com `<script setup lang="ts">`. O motivo e os limites estão na [arquitetura](../../docs/architecture.md#telas-em-vue).
+
+- `montarApp(elemento, service)`, em `src/ui/app.ts`, continua sendo a entrada: monta as telas no elemento e recebe o serviço pronto.
+- `npm run typecheck` e `npm run build` usam o `vue-tsc`, que verifica os tipos também dentro dos `.vue`.
+- O lint reprova HTML em string em `src/`, inclusive nos `.vue`: `innerHTML`, `outerHTML`, `insertAdjacentHTML` e `v-html`. Para mostrar um texto, use `{{ }}`, que o Vue já escapa.
+
+### Campo Valor alvo
+
+O campo aceita só números e mostra o valor formatado, sem o `R$`.
+
+| Ação                                                 | Resultado                                            |
+| ---------------------------------------------------- | ---------------------------------------------------- |
+| Digitar `150000`                                     | `1.500,00`: os centavos entram pela direita          |
+| Colar `1500`, `1500,00`, `1.500,00` ou `R$ 1.500,00` | `1.500,00`: o texto colado é lido como valor escrito |
+| Digitar letras, mesmo com um trecho selecionado      | O campo não muda, sem aviso                          |
+| Colar ou arrastar um texto inválido                  | O campo não muda, e a tela avisa                     |
+| Apagar ou corrigir no meio                           | O cursor não pula                                    |
+| Apagar tudo                                          | O campo fica vazio                                   |
+
+- No celular, o campo abre o teclado numérico.
+- O valor gravado, em centavos, é o mostrado no campo. Um dígito ou um texto colado que faça o valor passar do maior inteiro seguro do JavaScript não altera o campo.
+- Colar um valor válido substitui todo o valor do campo e deixa o cursor no fim. Vale o mesmo para texto arrastado e para texto inserido de uma só vez, como a sugestão de alguns teclados de celular.
+- Um texto é inválido quando, sem o `R$` do início e os espaços, não é aceito por `converterValorParaCentavos`. Exemplos: `1.50.0`, `-5` e `abc 12`.
+- O aviso é "Valor alvo: o texto colado não é um valor válido.", na área de mensagens do formulário, sem mover o foco. Ele some na próxima edição aceita do campo ou no envio, e é anunciado de novo se outro texto for recusado.
+- Desfazer com Ctrl+Z não funciona em todos os casos, por causa da máscara.
+- Backspace logo depois de um ponto ou vírgula apaga o dígito anterior; Delete logo antes apaga o dígito seguinte.
+- Digitar `0` mostra `0,00`. Apagar o último dígito diferente de zero, quando o resto é zero, deixa o campo vazio.
+- O domínio continua validando o valor no envio. `converterValorParaCentavos` aceita ponto de milhar bem formado, como `1.500` e `1.500,00`, e recusa o que for ambíguo ou inválido. `0.01` e `10.50` continuam aceitos, com o ponto como decimal.
+
+## Formatação
+
+O Prettier define o formato do código. Para formatar os arquivos, depois de `npm ci`:
+
+```sh
+docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run format
+```
+
+Para só verificar, sem alterar nada:
+
+```sh
+docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run format:check
+```
+
+- A configuração fica em `.prettierrc.json` e as exclusões, em `.prettierignore`.
+- O EditorConfig cuida do básico em qualquer editor, o Prettier do formato e o ESLint da qualidade do código, sem regras de estilo.
+- O container monta só `apps/web` e não enxerga o `.editorconfig` da raiz. Por isso, as opções equivalentes ficam explícitas no `.prettierrc.json`. Ao mudar um, mude o outro.
+- Na CI, o check `Verificar app` reprova código fora do padrão antes dos testes. A CI nunca formata nem faz commits.
+
+### No VS Code
+
+Abra a raiz do repositório. O VS Code sugere as extensões do projeto: Prettier, ESLint e Vue.
+
+- Ao salvar um arquivo de `apps/web`, o Prettier o formata com o mesmo resultado do comando acima.
+- Para isso, execute `npm ci` antes e marque a pasta como confiável no VS Code. A extensão usa o Prettier de `apps/web/node_modules`; sem ele, usa a versão que vem com ela, e o resultado pode ser diferente. Em uma pasta não confiável, os arquivos não são formatados.
+- O Prettier não altera arquivos de fora de `apps/web` ao salvar, porque a CI só verifica a formatação de `apps/web`.
+- O Git inclui só `settings.json` e `extensions.json` de `.vscode/`. Outros arquivos dessa pasta continuam pessoais.
+
+## Acessibilidade
+
+A CI abre o app em um navegador real e o verifica com o axe, segundo a WCAG 2.2, níveis A e AA. Qualquer violação reprova o check `Verificar app`.
+
+Para executar, depois de `npm ci`:
+
+```sh
+docker run --rm --ipc=host -v "${PWD}/apps/web:/app" -w /app mcr.microsoft.com/playwright:v1.66.1-noble npm run test:a11y
+```
+
+- Toda tela ou estado novo precisa de um caso em `a11y/`: vazio, com dados, sucesso, erro e tela estreita.
+- Uma exceção deve desativar somente a regra necessária, com a justificativa em comentário no próprio caso.
+- A versão da imagem deve ser igual à de `@playwright/test` no `package.json`.
+- A ferramenta encontra só parte dos problemas. Ordem do foco, uso com teclado, sentido dos textos e leitor de tela precisam de revisão à parte.
 
 ## Persistência
+
+> **Vai mudar:** o navegador será somente online, e os dados locais ficarão apenas nos aplicativos de celular e desktop. Veja a [arquitetura](../../docs/architecture.md#onde-os-dados-ficam). O texto abaixo descreve o código atual.
 
 No navegador, os dados ficam no IndexedDB, no banco `proviziona-local`. A
 interface de repositório fica separada do domínio para permitir substituir a

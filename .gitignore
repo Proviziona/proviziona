@@ -13,6 +13,9 @@ coverage/
 .env.*
 !.env.example
 
+# Private keys
+*.pem
+
 # Databases and runtime data
 *.sqlite
 *.sqlite3
@@ -24,6 +27,8 @@ tmp/
 
 # IDE and operating system
 .idea/
-.vscode/
+**/.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
 .DS_Store
 Thumbs.db

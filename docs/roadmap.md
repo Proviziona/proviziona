@@ -12,6 +12,7 @@ O roteiro descreve ordem, não datas.
 
 ## 2. MVP local
 
+- guardar os dados somente nos aplicativos de celular (Android) e desktop (Windows e Linux); a ordem entre eles ainda será definida;
 - manter o aplicativo local gratuito e completo;
 - garantir que todas as funções do MVP operem sem conta e sem conexão com servidor;
 - cadastrar e editar provisionamentos;
@@ -50,9 +51,13 @@ O roteiro descreve ordem, não datas.
 - manter o aplicativo local completo e gratuito;
 - remover apenas os serviços de nuvem após o cancelamento, preservando dados e uso locais.
 
+## Uso pelo navegador
+
+O navegador funciona somente online e não guarda dados financeiros. Por isso, depende do servidor e de contas, e não faz parte do MVP local. O momento e as condições de acesso ainda serão definidos ([#138](https://github.com/Proviziona/proviziona/issues/138)).
+
 ## Sem ordem definida
 
-- app desktop com Tauri, a partir do mesmo código web;
+- aplicativo para iOS;
 - orçamento compartilhado entre pessoas;
 - servidor MCP para conectar assistentes de IA ao orçamento, na nuvem oficial e no self-host;
 - importação de transações via Open Finance.

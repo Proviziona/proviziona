@@ -20,6 +20,10 @@ export interface CriarProvisionamentoDependencias {
 export class ErroDeValidacao extends Error {}
 
 const FORMATO_DATA = /^\d{4}-\d{2}-\d{2}$/;
+// "1500", "1500,5", "1.500" e "1.500,00".
+const VALOR_BRASILEIRO = /^(\d+|[1-9]\d{0,2}(?:\.\d{3})+)(?:,(\d{1,2}))?$/;
+// "10.50": com uma ou duas casas, o ponto só pode ser decimal.
+const VALOR_COM_PONTO_DECIMAL = /^(\d+)\.(\d{1,2})$/;
 
 export function criarProvisionamento(
   entrada: NovoProvisionamento,
@@ -31,7 +35,10 @@ export function criarProvisionamento(
     throw new ErroDeValidacao('Informe o nome do provisionamento.');
   }
 
-  if (!Number.isSafeInteger(entrada.valorAlvoCentavos) || entrada.valorAlvoCentavos <= 0) {
+  if (
+    !Number.isSafeInteger(entrada.valorAlvoCentavos) ||
+    entrada.valorAlvoCentavos <= 0
+  ) {
     throw new ErroDeValidacao('Informe um valor maior que zero.');
   }
 
@@ -49,13 +56,18 @@ export function criarProvisionamento(
 }
 
 export function converterValorParaCentavos(valor: string): number {
-  const normalizado = valor.trim().replace(',', '.');
+  const texto = valor.trim();
+  const partes =
+    VALOR_BRASILEIRO.exec(texto) ?? VALOR_COM_PONTO_DECIMAL.exec(texto);
+  const [, reais = '', centavos = ''] = partes ?? [];
+  // Juntar os dígitos evita o arredondamento de uma conta com decimais.
+  const total = Number(reais.replaceAll('.', '') + centavos.padEnd(2, '0'));
 
-  if (!/^\d+(\.\d{1,2})?$/.test(normalizado)) {
+  if (!partes || !Number.isSafeInteger(total)) {
     throw new ErroDeValidacao('Informe um valor monetário válido.');
   }
 
-  return Math.round(Number(normalizado) * 100);
+  return total;
 }
 
 function dataEhValida(data: string): boolean {

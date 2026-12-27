@@ -21,7 +21,7 @@ jobs:
 
     steps:
       - name: Baixar repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -35,3 +35,31 @@ jobs:
               npm ci
               npm run check
             '
+
+      - name: Verificar acessibilidade no Docker
+        run: |
+          versao=$(node -p "require('./apps/web/package.json').devDependencies['@playwright/test']")
+          docker run --rm --ipc=host \
+            --volume "${{ github.workspace }}/apps/web:/app" \
+            --workdir /app \
+            "mcr.microsoft.com/playwright:v${versao}-noble" \
+            npm run test:a11y
+
+  agentes:
+    name: Verificar agentes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Executar testes no Docker
+        run: |
+          docker run --rm \
+            --volume "${{ github.workspace }}/tools/agentes:/app:ro" \
+            --workdir /app \
+            node:22-bookworm-slim \
+            node --test 'tests/*.test.mjs'

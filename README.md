@@ -12,7 +12,7 @@ O projeto está em fase inicial. Este repositório contém a fundação técnica
 
 ## Princípios
 
-- **Local-first e offline-first:** o aplicativo deve funcionar normalmente sem internet.
+- **Local-first e offline-first:** os aplicativos de celular e desktop devem funcionar normalmente sem internet. O navegador é somente online e não guarda dados.
 - **Dados sob controle do usuário:** exportação e self-host fazem parte do produto.
 - **Grátis de verdade:** as funções principais e o uso local não terão limitações artificiais.
 - **Uma API, duas opções:** Proviziona Cloud e servidores self-hosted usarão a mesma API; o self-host é gratuito.
@@ -51,15 +51,16 @@ Essa estrutura preserva histórico, simplifica auditoria e favorece recorrência
 
 ```mermaid
 flowchart TD
-    A["Aplicativo"] --> B["SQLite local"]
+    A["Aplicativo de celular ou desktop"] --> B["SQLite local"]
+    N["Navegador, somente online"] --> D
     B --> C["Mecanismo de sincronização"]
     C --> D["API PHP"]
-    D --> E["Banco SQL do servidor"]
+    D --> E["PostgreSQL do servidor"]
 ```
 
-- **Aplicativo:** HTML, CSS, TypeScript e Vite, com desktop em Tauri e mobile em Capacitor a partir do mesmo código.
-- **Persistência local:** SQLite.
-- **Servidor:** PHP com o [framework Elavora](https://github.com/Elavora).
+- **Aplicativo:** Vue, CSS, TypeScript e Vite, com desktop em Tauri (Windows e Linux) e celular em Capacitor (Android; iOS no futuro) a partir do mesmo código.
+- **Persistência local:** SQLite, somente no celular e no desktop.
+- **Servidor:** PHP com o [framework Elavora](https://github.com/Elavora) e PostgreSQL.
 - **Base da API:** [Elavora API Skeleton](https://github.com/Elavora/api-skeleton).
 - **Distribuição futura:** aplicativo local, self-host por Docker Compose e Proviziona Cloud.
 
@@ -68,7 +69,7 @@ Veja [a arquitetura inicial](docs/architecture.md) e [o roteiro do projeto](docs
 ## Estrutura do monorepo
 
 ```text
-apps/web/           Aplicativo local-first
+apps/web/           Código do aplicativo
 server/             API em PHP/Elavora, comum à nuvem e ao self-host
 infra/self-host/    Infraestrutura para self-host
 docs/               Decisões, arquitetura e documentação

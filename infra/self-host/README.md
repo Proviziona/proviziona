@@ -8,4 +8,4 @@ O objetivo é chegar a uma instalação semelhante a:
 docker compose up -d
 ```
 
-Antes disso, o projeto precisa estabilizar a API, o banco e as rotinas de migração, backup e atualização. Ainda não há uma configuração funcional de self-host neste repositório.
+Antes disso, o projeto precisa estabilizar a API, o schema do PostgreSQL e as rotinas de migração, backup e atualização. Ainda não há uma configuração funcional de self-host neste repositório.
