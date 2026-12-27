@@ -76,6 +76,11 @@ conferir 'a API não roda como root' sim \
   "$(case $usuario in 0) echo 'não, UID 0' ;; *[!0-9]*) echo "$usuario" ;; *) echo sim ;; esac)"
 conferir 'a imagem tem a extensão pdo_pgsql' pdo_pgsql \
   "$(docker exec "$nome" php -m 2>/dev/null | grep -x pdo_pgsql || true)"
+conferir 'a imagem não leva os testes' '' \
+  "$(docker exec "$nome" sh -c 'ls -d tests 2>/dev/null' || true)"
+conferir 'a resposta não informa a versão do PHP' '' \
+  "$(docker exec "$nome" php -r '
+    echo implode(PHP_EOL, preg_grep("/^X-Powered-By:/i", get_headers("http://127.0.0.1:8080/health")));' 2>&1 || true)"
 
 # Uma configuração inválida impede a API de iniciar, antes do tratamento de erros dela.
 iniciar "$nome-falha" --env DB_DRIVER=invalido
