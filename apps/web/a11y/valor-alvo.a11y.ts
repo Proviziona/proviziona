@@ -380,3 +380,24 @@ for (const inicial of ['', '20,00']) {
     await expect(campo(page)).toBeFocused();
   });
 }
+
+for (const { trecho, fim } of [
+  { trecho: 'todo o valor', fim: 8 },
+  { trecho: 'parte do valor', fim: 3 },
+]) {
+  test(`letra digitada sobre ${trecho} não altera o campo`, async ({
+    page,
+  }) => {
+    await page.keyboard.type('150000');
+    await campo(page).evaluate(
+      (input: HTMLInputElement, f) => input.setSelectionRange(0, f),
+      fim,
+    );
+
+    await page.keyboard.press('a');
+
+    await expect(campo(page)).toHaveValue('1.500,00');
+    await expect(page.getByRole('status')).toHaveText('');
+    await expect(campo(page)).toBeFocused();
+  });
+}
