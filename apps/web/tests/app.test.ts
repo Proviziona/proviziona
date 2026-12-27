@@ -239,7 +239,8 @@ describe('interface do aplicativo', () => {
     const inicial = botao(BOTAO_INICIAL);
     if (!inicial) throw new Error(`Botão ausente no teste: ${BOTAO_INICIAL}`);
     inicial.click();
-    await aguardarMicrotarefas();
+    // A tela inicial só sai do documento no fim da animação.
+    await vi.waitFor(() => expect(botao(BOTAO_INICIAL)).toBeUndefined());
   }
 
   function botao(texto: string): HTMLButtonElement | undefined {

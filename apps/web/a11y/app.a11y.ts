@@ -68,6 +68,11 @@ test.describe('cadastro e lista', () => {
     await expect(
       page.getByText('Você ainda não criou nenhum provisionamento.'),
     ).toBeVisible();
+    // Durante a troca de tela, a opacidade altera o contraste medido pelo axe.
+    await expect(page.locator('main')).toHaveCount(1);
+    await expect
+      .poll(() => page.evaluate(() => document.getAnimations().length))
+      .toBe(0);
   });
 
   test('lista vazia', async ({ page }) => {
