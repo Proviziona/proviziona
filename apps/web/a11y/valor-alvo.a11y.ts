@@ -129,6 +129,86 @@ test('apagar tudo deixa o campo vazio', async ({ page }) => {
   await expect(campo(page)).toHaveValue('');
 });
 
+test('colar substitui o valor inteiro e leva o cursor ao fim', async ({
+  page,
+}) => {
+  await page.keyboard.type('123456');
+  await posicionarCursor(page, 3);
+
+  await colar(page, '1500');
+
+  expect(await valorComCursor(page)).toBe('1.500,00|');
+});
+
+// Digitar de novo o dígito apagado confirma que o cursor ficou no lugar dele.
+for (const { tecla, onde, posicao, apagado, resultado } of [
+  {
+    tecla: 'Backspace',
+    onde: 'depois do ponto',
+    posicao: 3,
+    apagado: '2',
+    resultado: '1.345,67',
+  },
+  {
+    tecla: 'Backspace',
+    onde: 'depois da vírgula',
+    posicao: 7,
+    apagado: '5',
+    resultado: '1.234,67',
+  },
+  {
+    tecla: 'Delete',
+    onde: 'antes do ponto',
+    posicao: 2,
+    apagado: '3',
+    resultado: '1.245,67',
+  },
+  {
+    tecla: 'Delete',
+    onde: 'antes da vírgula',
+    posicao: 6,
+    apagado: '6',
+    resultado: '1.234,57',
+  },
+]) {
+  test(`${tecla} ${onde} apaga o dígito vizinho`, async ({ page }) => {
+    await page.keyboard.type('1234567');
+    await expect(campo(page)).toHaveValue('12.345,67');
+    await posicionarCursor(page, posicao);
+
+    await page.keyboard.press(tecla);
+    await expect(campo(page)).toHaveValue(resultado);
+
+    await page.keyboard.press(apagado);
+    await expect(campo(page)).toHaveValue('12.345,67');
+  });
+}
+
+test('digitar zero mostra 0,00 e apagá-lo esvazia o campo', async ({
+  page,
+}) => {
+  await page.keyboard.press('0');
+  expect(await valorComCursor(page)).toBe('0,00|');
+
+  await page.keyboard.press('Backspace');
+  await expect(campo(page)).toHaveValue('');
+
+  await page.keyboard.type('05');
+  await expect(campo(page)).toHaveValue('0,05');
+});
+
+test('apagar o último dígito diferente de zero esvazia o campo', async ({
+  page,
+}) => {
+  await page.keyboard.type('100');
+  await expect(campo(page)).toHaveValue('1,00');
+  await posicionarCursor(page, 1);
+
+  await page.keyboard.press('Backspace');
+
+  await expect(campo(page)).toHaveValue('');
+});
+
 test('dígito que passa do inteiro seguro é ignorado', async ({ page }) => {
   await page.keyboard.type('900719925474099');
   await page.keyboard.press('2');
