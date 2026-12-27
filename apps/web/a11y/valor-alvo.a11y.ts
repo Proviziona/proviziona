@@ -55,6 +55,20 @@ async function arrastar(page: Page, texto: string): Promise<void> {
   await page.locator('#origem-do-arraste').dragTo(campo(page));
 }
 
+/** Abre uma composição, como a de alguns teclados. O texto vazio a cancela. */
+async function iniciarComposicao(
+  page: Page,
+): Promise<(texto: string) => Promise<void>> {
+  const cdp = await page.context().newCDPSession(page);
+  return async (text) => {
+    await cdp.send('Input.imeSetComposition', {
+      text,
+      selectionStart: text.length,
+      selectionEnd: text.length,
+    });
+  };
+}
+
 test.beforeEach(async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
@@ -401,4 +415,63 @@ for (const { trecho, fim } of [
     await expect(page.getByRole('status')).toHaveText('');
     await expect(campo(page)).toBeFocused();
   });
+}
+
+for (const { envio, enviar } of [
+  { envio: 'Enter', enviar: (page: Page) => page.keyboard.press('Enter') },
+  {
+    envio: 'requestSubmit()',
+    enviar: (page: Page) =>
+      page
+        .locator('#form-provisionamento')
+        .evaluate((form: HTMLFormElement) => form.requestSubmit()),
+  },
+]) {
+  for (const { onde, inicial, selecionar, composto, mostrado, gravado } of [
+    {
+      onde: 'no campo vazio',
+      inicial: '',
+      selecionar: false,
+      composto: '15',
+      mostrado: '15',
+      gravado: /R\$\s0,15$/,
+    },
+    {
+      onde: 'depois de um valor',
+      inicial: '150000',
+      selecionar: false,
+      composto: '7',
+      mostrado: '1.500,007',
+      gravado: /R\$\s15\.000,07$/,
+    },
+    {
+      onde: 'sobre um valor selecionado',
+      inicial: '150000',
+      selecionar: true,
+      composto: '2500',
+      mostrado: '2500',
+      gravado: /R\$\s25,00$/,
+    },
+  ]) {
+    test(`${envio} com composição ${onde} grava o valor da máscara`, async ({
+      page,
+    }) => {
+      await page.getByLabel('Nome').fill('IPVA');
+      await page.getByLabel('Data alvo').fill('2027-01-15');
+      await campo(page).focus();
+      await page.keyboard.type(inicial);
+      if (selecionar) await campo(page).selectText();
+      const compor = await iniciarComposicao(page);
+      await compor(composto);
+      await expect(campo(page)).toHaveValue(mostrado);
+
+      await enviar(page);
+
+      await expect(page.getByRole('status')).toHaveText(
+        'Provisionamento criado neste dispositivo.',
+      );
+      await expect(page.getByRole('listitem')).toHaveText(gravado);
+      await expect(campo(page)).toHaveValue('');
+    });
+  }
 }
