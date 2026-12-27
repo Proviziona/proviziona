@@ -3,6 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 const AVISO =
   'Valor alvo: o texto colado não é um valor válido. Exemplo: 1.500,00.';
 
+const CRIADO = 'Provisionamento criado neste dispositivo.';
+
 const campo = (page: Page) => page.getByLabel('Valor alvo');
 
 async function colar(page: Page, texto: string): Promise<void> {
@@ -68,6 +70,39 @@ async function iniciarComposicao(
     });
   };
 }
+
+async function preencherNomeEData(page: Page): Promise<void> {
+  await page.getByLabel('Nome').fill('IPVA');
+  await page.getByLabel('Data alvo').fill('2027-01-15');
+  await campo(page).focus();
+}
+
+async function selecionar(
+  page: Page,
+  inicio: number,
+  fim: number,
+): Promise<void> {
+  await campo(page).evaluate(
+    (input: HTMLInputElement, [i, f]) => input.setSelectionRange(i, f),
+    [inicio, fim] as const,
+  );
+}
+
+async function clicarEmCriar(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Criar provisionamento' }).click();
+}
+
+/** Indica se o navegador barrou o envio e avisou que falta o valor. */
+async function observarBloqueio(page: Page): Promise<() => Promise<boolean>> {
+  const estado = await campo(page).evaluateHandle((input: HTMLInputElement) => {
+    const registro = { bloqueado: false };
+    input.addEventListener('invalid', () => (registro.bloqueado = true));
+    return registro;
+  });
+  return () => estado.evaluate(({ bloqueado }) => bloqueado);
+}
+
+const centavos = (texto = '') => Number(texto.replace(/\D/g, ''));
 
 test.beforeEach(async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -524,6 +559,86 @@ for (const { onde, inicial } of [
     await expect(page.getByRole('listitem')).toHaveText(/R\$\s0,25$/);
   });
 }
+
+for (const { envio, enviar } of [
+  { envio: 'Enter', enviar: (page: Page) => page.keyboard.press('Enter') },
+  { envio: 'clique', enviar: clicarEmCriar },
+]) {
+  test(`apagar a letra composta sobre 1.5 e enviar por ${envio} não grava o valor antigo`, async ({
+    page,
+  }) => {
+    await preencherNomeEData(page);
+    await page.keyboard.type('150000');
+    await selecionar(page, 0, 3);
+    const compor = await iniciarComposicao(page);
+    await compor('a');
+    await page.keyboard.press('Backspace');
+    await expect(campo(page)).toHaveValue('00,00');
+
+    await enviar(page);
+
+    await expect(page.getByRole('status')).toHaveText(
+      'Informe um valor maior que zero.',
+    );
+    await expect(page.getByRole('listitem')).toHaveCount(0);
+  });
+}
+
+// Com uma composição aberta, o envio grava os dígitos que o campo mostrava ou
+// não grava nada e avisa.
+test.describe('envio com composição aberta não grava outro valor', () => {
+  for (const { estado, inicial, inicio, fim } of [
+    { estado: 'vazio', inicial: '', inicio: 0, fim: 0 },
+    { estado: 'preenchido', inicial: '150000', inicio: 8, fim: 8 },
+    { estado: 'com seleção parcial', inicial: '150000', inicio: 0, fim: 3 },
+    { estado: 'com seleção total', inicial: '150000', inicio: 0, fim: 8 },
+  ]) {
+    for (const composto of ['2', 'a', '2a']) {
+      for (const apagar of [false, true]) {
+        for (const { envio, enviar } of [
+          {
+            envio: 'Enter',
+            enviar: (page: Page) => page.keyboard.press('Enter'),
+          },
+          { envio: 'clique', enviar: clicarEmCriar },
+        ]) {
+          const passos = apagar ? `${composto}, Backspace` : composto;
+
+          test(`campo ${estado}: ${passos}, ${envio}`, async ({ page }) => {
+            await preencherNomeEData(page);
+            await page.keyboard.type(inicial);
+            await selecionar(page, inicio, fim);
+            const compor = await iniciarComposicao(page);
+            await compor(composto);
+            if (apagar) await page.keyboard.press('Backspace');
+
+            const mostrado = await campo(page).inputValue();
+            const bloqueado = await observarBloqueio(page);
+            await enviar(page);
+
+            const mensagem = page.getByRole('status');
+            await expect
+              .poll(
+                async () =>
+                  (await bloqueado()) || (await mensagem.textContent()) !== '',
+              )
+              .toBe(true);
+
+            const itens = page.getByRole('listitem');
+            if ((await mensagem.textContent()) === CRIADO) {
+              const gravado = (await itens.textContent())?.split('R$')[1];
+              expect(centavos(gravado), `o campo mostrava ${mostrado}`).toBe(
+                centavos(mostrado),
+              );
+            } else {
+              await expect(itens).toHaveCount(0);
+            }
+          });
+        }
+      }
+    }
+  }
+});
 
 // Alguns teclados recompõem o texto que já está no campo. O Playwright não faz
 // isso; o teste repete os eventos na ordem do Chromium. O compositionstart sem
