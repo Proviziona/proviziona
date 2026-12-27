@@ -4,6 +4,7 @@ import {
   ErroDeValidacao,
   type Provisionamento,
 } from '../domain/provisionamento';
+import { mostrarTelaInicial } from './tela-inicial';
 
 const formatadorMoeda = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
@@ -13,6 +14,32 @@ const formatadorMoeda = new Intl.NumberFormat('pt-BR', {
 const formatadorData = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' });
 
 export async function montarApp(
+  elemento: HTMLElement,
+  service: ProvisionamentoService,
+): Promise<void> {
+  if (await ehPrimeiroUso(service)) {
+    mostrarTelaInicial(elemento, () => {
+      void montarCadastro(elemento, service);
+      obterElemento<HTMLInputElement>(elemento, 'input[name="nome"]').focus();
+    });
+    return;
+  }
+
+  await montarCadastro(elemento, service);
+}
+
+async function ehPrimeiroUso(
+  service: ProvisionamentoService,
+): Promise<boolean> {
+  try {
+    return (await service.listar()).length === 0;
+  } catch {
+    // Sem conseguir ler os dados, o cadastro continua disponível.
+    return false;
+  }
+}
+
+async function montarCadastro(
   elemento: HTMLElement,
   service: ProvisionamentoService,
 ): Promise<void> {
