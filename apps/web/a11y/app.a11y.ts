@@ -17,9 +17,9 @@ async function violacoes(page: Page): Promise<string[]> {
   );
 }
 
-async function criarProvisionamento(page: Page, valor: string): Promise<void> {
-  await page.getByLabel('Nome').fill('IPVA');
-  await page.getByLabel('Valor alvo').fill(valor);
+async function criarProvisionamento(page: Page, nome: string): Promise<void> {
+  await page.getByLabel('Nome').fill(nome);
+  await page.getByLabel('Valor alvo').fill('1500,00');
   await page.getByLabel('Data alvo').fill('2027-01-15');
   await page.getByRole('button', { name: 'Criar provisionamento' }).click();
 }
@@ -36,22 +36,22 @@ test('lista vazia', async ({ page }) => {
 });
 
 test('provisionamento criado', async ({ page }) => {
-  await criarProvisionamento(page, '1500,00');
+  await criarProvisionamento(page, 'IPVA');
   await expect(page.getByRole('listitem')).toHaveCount(1);
   expect(await violacoes(page)).toEqual([]);
 });
 
 test('erro de validação', async ({ page }) => {
-  await criarProvisionamento(page, 'abc');
+  await criarProvisionamento(page, ' ');
   await expect(page.getByRole('status')).toHaveText(
-    'Informe um valor monetário válido.',
+    'Informe o nome do provisionamento.',
   );
   expect(await violacoes(page)).toEqual([]);
 });
 
 test('tela estreita', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
-  await criarProvisionamento(page, '1500,00');
+  await criarProvisionamento(page, 'IPVA');
   await expect(page.getByRole('listitem')).toHaveCount(1);
   expect(await violacoes(page)).toEqual([]);
 });
