@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue';
+import { nextTick, onMounted, ref, useTemplateRef } from 'vue';
 import type { ProvisionamentoService } from '../application/provisionamento-service';
 import {
   converterValorParaCentavos,
@@ -10,12 +10,18 @@ import CampoValorAlvo from './CampoValorAlvo.vue';
 const props = defineProps<{
   service: ProvisionamentoService;
   atualizarLista: () => Promise<void>;
+  focarNome: boolean;
 }>();
 
 const nome = ref('');
 const valor = ref('');
 const dataAlvo = ref('');
 const mensagem = ref('');
+const campoNome = useTemplateRef('campoNome');
+
+onMounted(() => {
+  if (props.focarNome) campoNome.value?.focus();
+});
 
 async function enviar(): Promise<void> {
   // Limpa a mensagem na tela antes de repeti-la, para que seja anunciada de novo.
@@ -49,6 +55,7 @@ async function enviar(): Promise<void> {
       <label>
         Nome
         <input
+          ref="campoNome"
           v-model="nome"
           name="nome"
           required

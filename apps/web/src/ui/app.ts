@@ -1,42 +1,20 @@
-import { createApp, nextTick } from 'vue';
+import { createApp, nextTick, type App as AppVue } from 'vue';
 import type { ProvisionamentoService } from '../application/provisionamento-service';
-import { mostrarTelaInicial } from './tela-inicial';
-import TelaProvisionamentos from './TelaProvisionamentos.vue';
+import App from './App.vue';
+
+const montados = new WeakMap<HTMLElement, AppVue>();
 
 export async function montarApp(
   elemento: HTMLElement,
   service: ProvisionamentoService,
 ): Promise<void> {
-  if (await ehPrimeiroUso(service)) {
-    mostrarTelaInicial(elemento, () => {
-      void montarCadastro(elemento, service);
-      elemento.querySelector<HTMLInputElement>('input[name="nome"]')?.focus();
-    });
-    return;
-  }
+  // O Vue não substitui um app já montado no mesmo elemento.
+  montados.get(elemento)?.unmount();
 
-  await montarCadastro(elemento, service);
-}
+  const app = createApp(App, { service });
+  montados.set(elemento, app);
+  const raiz = app.mount(elemento) as InstanceType<typeof App>;
 
-async function ehPrimeiroUso(
-  service: ProvisionamentoService,
-): Promise<boolean> {
-  try {
-    return (await service.listar()).length === 0;
-  } catch {
-    // Sem conseguir ler os dados, o cadastro continua disponível.
-    return false;
-  }
-}
-
-async function montarCadastro(
-  elemento: HTMLElement,
-  service: ProvisionamentoService,
-): Promise<void> {
-  const tela = createApp(TelaProvisionamentos, { service }).mount(
-    elemento,
-  ) as InstanceType<typeof TelaProvisionamentos>;
-
-  await tela.atualizarLista();
+  await raiz.abrir();
   await nextTick();
 }

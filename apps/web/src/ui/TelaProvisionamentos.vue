@@ -1,20 +1,15 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue';
 import type { ProvisionamentoService } from '../application/provisionamento-service';
 import type { Provisionamento } from '../domain/provisionamento';
 import FormularioProvisionamento from './FormularioProvisionamento.vue';
 import ListaProvisionamentos from './ListaProvisionamentos.vue';
 
-const props = defineProps<{ service: ProvisionamentoService }>();
-
-// Fica indefinido até a primeira leitura, para não mostrar a lista como vazia.
-const itens = shallowRef<Provisionamento[]>();
-
-async function atualizarLista(): Promise<void> {
-  itens.value = await props.service.listar();
-}
-
-defineExpose({ atualizarLista });
+defineProps<{
+  service: ProvisionamentoService;
+  itens: Provisionamento[] | undefined;
+  atualizarLista: () => Promise<void>;
+  focarNome: boolean;
+}>();
 </script>
 
 <template>
@@ -28,6 +23,7 @@ defineExpose({ atualizarLista });
     <FormularioProvisionamento
       :service="service"
       :atualizar-lista="atualizarLista"
+      :focar-nome="focarNome"
     />
     <ListaProvisionamentos :itens="itens" />
   </main>
