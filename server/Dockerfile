@@ -13,9 +13,9 @@ RUN if [ "$INSTALL_POSTGRESQL" = "1" ]; then \
     fi
 
 # Uma falha ao iniciar responde 500 e vai para o log, sem expor detalhes na
-# resposta nem os argumentos das funcoes no log.
-RUN printf '%s\n' 'display_errors=Off' 'log_errors=On' 'zend.exception_ignore_args=On' \
-        > /usr/local/etc/php/conf.d/erros.ini
+# resposta nem os argumentos das funcoes no log. A versao do PHP nao e informada.
+RUN printf '%s\n' 'display_errors=Off' 'log_errors=On' 'zend.exception_ignore_args=On' 'expose_php=Off' \
+        > /usr/local/etc/php/conf.d/api.ini
 
 FROM runtime AS dependencies
 

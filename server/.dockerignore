@@ -12,4 +12,17 @@ tmp
 *.log
 .env
 .env.*
-!.env.example
+
+# So para o desenvolvimento.
+tests
+core/compose
+docker-compose.yml
+Dockerfile
+.dockerignore
+.editorconfig
+.gitattributes
+.gitignore
+.php-cs-fixer.dist.php
+phpstan.neon.dist
+phpunit.xml
+README.md
