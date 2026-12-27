@@ -22,6 +22,7 @@ Os apps cobrem somente o repositório `Proviziona/proviziona`. A `ScriptPlayerAg
 - Todo PR leva as labels corretas e o Felipe como revisor.
 - Toda issue e todo PR desenvolvidos pelos agentes têm a `ScriptPlayerAgent` como responsável (assignee).
 - Toda issue nasce com labels, milestone, Type, Priority e, quando houver, issue pai e bloqueios registrados em Relationships. O PR é ligado à issue em Development.
+- O status da issue acompanha o trabalho: Backlog para depois, Todo para o que já pode começar, In progress no desenvolvimento e In review quando o PR abre. Se o PR voltar para correção, a issue volta para In progress.
 - Os agentes comentam, mas não aprovam PRs, não fazem merge e não enviam commits para a `main`.
 - A `ScriptPlayerAgent` cuida das issues, dos PRs só de documentação, dos PRs do Dependabot e das mudanças em `.github/workflows`.
 
