@@ -39,6 +39,22 @@ As telas são componentes Vue em `src/ui`, em arquivos `.vue` com `<script setup
 - `npm run typecheck` e `npm run build` usam o `vue-tsc`, que verifica os tipos também dentro dos `.vue`.
 - O lint reprova HTML em string em `src/`, inclusive nos `.vue`: `innerHTML`, `outerHTML`, `insertAdjacentHTML` e `v-html`. Para mostrar um texto, use `{{ }}`, que o Vue já escapa.
 
+### Campo Valor alvo
+
+O campo aceita só números e mostra o valor formatado, sem o `R$`.
+
+| Ação                                                 | Resultado                                            |
+| ---------------------------------------------------- | ---------------------------------------------------- |
+| Digitar `150000`                                     | `1.500,00`: os centavos entram pela direita          |
+| Colar `1500`, `1500,00`, `1.500,00` ou `R$ 1.500,00` | `1.500,00`: o texto colado é lido como valor escrito |
+| Digitar letras ou colar texto sem número             | O campo não muda                                     |
+| Apagar ou corrigir no meio                           | O cursor não pula                                    |
+| Apagar tudo                                          | O campo fica vazio                                   |
+
+- No celular, o campo abre o teclado numérico.
+- O valor gravado, em centavos, é o mostrado no campo. O campo não passa do maior inteiro seguro do JavaScript.
+- O domínio continua validando o valor no envio. `converterValorParaCentavos` aceita ponto de milhar bem formado, como `1.500` e `1.500,00`, e recusa o que for ambíguo ou inválido. `0.01` e `10.50` continuam aceitos, com o ponto como decimal.
+
 ## Formatação
 
 O Prettier define o formato do código. Para formatar os arquivos, depois de `npm ci`:
