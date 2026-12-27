@@ -35,3 +35,22 @@ jobs:
               npm ci
               npm run check
             '
+
+  agentes:
+    name: Verificar agentes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Executar testes no Docker
+        run: |
+          docker run --rm \
+            --volume "${{ github.workspace }}/tools/agentes:/app:ro" \
+            --workdir /app \
+            node:22-bookworm-slim \
+            node --test 'tests/*.test.mjs'

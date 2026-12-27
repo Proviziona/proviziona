@@ -1,0 +1,17 @@
+{
+  "name": "proviziona-revisao",
+  "url": "https://github.com/Proviziona/proviziona",
+  "description": "Agente do Proviziona: Revisão de código. Comenta erros e divergências entre código e documentação.",
+  "public": false,
+  "hook_attributes": {
+    "url": "https://github.com/Proviziona/proviziona",
+    "active": false
+  },
+  "default_events": [],
+  "default_permissions": {
+    "metadata": "read",
+    "contents": "read",
+    "pull_requests": "write",
+    "checks": "read"
+  }
+}

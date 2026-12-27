@@ -1,0 +1,17 @@
+{
+  "name": "proviziona-testes",
+  "url": "https://github.com/Proviziona/proviziona",
+  "description": "Agente do Proviziona: Testes. Cria os testes e confirma que falham antes do código.",
+  "public": false,
+  "hook_attributes": {
+    "url": "https://github.com/Proviziona/proviziona",
+    "active": false
+  },
+  "default_events": [],
+  "default_permissions": {
+    "metadata": "read",
+    "contents": "write",
+    "issues": "read",
+    "pull_requests": "read"
+  }
+}

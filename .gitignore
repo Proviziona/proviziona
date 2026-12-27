@@ -13,6 +13,9 @@ coverage/
 .env.*
 !.env.example
 
+# Private keys
+*.pem
+
 # Databases and runtime data
 *.sqlite
 *.sqlite3
