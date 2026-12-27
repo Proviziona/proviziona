@@ -30,16 +30,28 @@ function comecar(): void {
   tela.value = 'cadastro';
 }
 
+// A tela que sai deixa de ser usada já no toque e continua onde estava,
+// enquanto o cadastro abre no topo da página.
+function prepararSaida(elemento: Element): void {
+  const telaQueSai = elemento as HTMLElement;
+  telaQueSai.inert = true;
+  telaQueSai.style.top = `${-window.scrollY}px`;
+  document.documentElement.scrollTop = 0;
+}
+
 defineExpose({ abrir });
 </script>
 
 <template>
-  <TelaInicial v-if="tela === 'inicial'" @comecar="comecar" />
-  <TelaProvisionamentos
-    v-else-if="tela === 'cadastro'"
-    :service="service"
-    :itens="itens"
-    :atualizar-lista="atualizarLista"
-    :focar-nome="veioDaTelaInicial"
-  />
+  <!-- O v-if faz a transição nascer com a primeira tela, que não é animada. -->
+  <Transition v-if="tela" name="troca" @before-leave="prepararSaida">
+    <TelaInicial v-if="tela === 'inicial'" @comecar="comecar" />
+    <TelaProvisionamentos
+      v-else
+      :service="service"
+      :itens="itens"
+      :atualizar-lista="atualizarLista"
+      :focar-nome="veioDaTelaInicial"
+    />
+  </Transition>
 </template>

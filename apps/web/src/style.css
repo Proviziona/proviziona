@@ -360,3 +360,45 @@ button:hover {
     background: Highlight;
   }
 }
+
+/* Troca da tela inicial pelo cadastro. */
+.troca-enter-active,
+.troca-leave-active {
+  transition:
+    transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 0.2s ease-out;
+}
+.troca-enter-from,
+.troca-leave-to {
+  opacity: 0;
+}
+.troca-enter-from {
+  transform: translateX(64px);
+}
+.troca-leave-to {
+  transform: translateX(-64px);
+}
+/* Fora do fluxo, a tela que sai não altera a altura nem a rolagem da página. */
+.troca-leave-active {
+  position: fixed;
+  left: 0;
+  width: 100%;
+}
+/* Evita rolagem lateral enquanto o cadastro entra pela direita. */
+#app:has(> .troca-enter-active) {
+  overflow-x: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .troca-enter-active,
+  .troca-leave-active {
+    transition: none;
+  }
+  .troca-enter-from {
+    opacity: 1;
+    transform: none;
+  }
+  .troca-leave-active {
+    display: none;
+  }
+}
