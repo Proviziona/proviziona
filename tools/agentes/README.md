@@ -23,13 +23,17 @@ Os apps cobrem somente o repositório `Proviziona/proviziona`. A `ScriptPlayerAg
 - Os agentes comentam, mas não aprovam PRs, não fazem merge e não enviam commits para a `main`.
 - A `ScriptPlayerAgent` cuida das issues, dos PRs só de documentação, dos PRs do Dependabot e das mudanças em `.github/workflows`.
 
+As permissões de cada app estão em [`manifestos/`](manifestos). Nenhum app tem acesso a administração, segredos ou workflows.
+
 ### Scripts antes de IA
 
-O que um script consegue verificar é verificado por script, de preferência na CI. A leitura por agentes fica para o que exige julgamento.
+A regra vale para desenvolvimento, testes e análises. O objetivo é ter resultados sempre iguais e gastar menos tokens.
 
-Hoje a CI verifica formatação, lint, tipos, testes, build e acessibilidade com o axe. As próximas verificações estão propostas na [#142](https://github.com/Proviziona/proviziona/issues/142).
+- O que um script consegue fazer ou verificar fica com o script; as verificações rodam de preferência na CI.
+- Os agentes ficam com as decisões e o uso das ferramentas: escolher o que fazer, preencher o que é específico da tarefa e avaliar o que exige julgamento.
+- Os testes são scripts. Um agente pode escrever um teste, mas o resultado vem da execução dele, não da leitura do código.
 
-As permissões de cada app estão em [`manifestos/`](manifestos). Nenhum app tem acesso a administração, segredos ou workflows.
+Hoje a CI verifica formatação, lint, tipos, testes, build e acessibilidade com o axe. As próximas verificações e os scripts de desenvolvimento estão propostos na [#142](https://github.com/Proviziona/proviziona/issues/142).
 
 ## Criar os apps
 
