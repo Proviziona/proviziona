@@ -228,32 +228,101 @@ for (const { width, height } of [
   });
 }
 
-test('focar o Nome não rola a tela', async ({ page }) => {
-  // Celular deitado: o Nome fica abaixo da área visível.
-  await page.setViewportSize({ width: 640, height: 240 });
-  await pararRelogio(page);
-  // O clique do Playwright rolaria a página até o botão.
-  await botao(page).evaluate((elemento: HTMLElement) => elemento.click());
+const rolagem = (page: Page) => page.evaluate(() => window.scrollY);
 
-  await expect(nome(page)).toBeFocused();
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
-});
+async function rolarAteOFim(page: Page): Promise<void> {
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  );
+  expect(await rolagem(page)).toBeGreaterThan(0);
+}
 
-test('a rolagem não salta no fim da troca', async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 480 });
+/** Quanto do campo Nome fica fora da área visível, na vertical. */
+const nomeEscondido = (page: Page) =>
+  nome(page).evaluate((campo) => {
+    const { top, bottom } = campo.getBoundingClientRect();
+    return Math.max(0, -top, bottom - window.innerHeight);
+  });
+
+// Celular deitado e 1280x720 com zoom de 200%.
+for (const { width, height } of [
+  { width: 640, height: 240 },
+  { width: 640, height: 360 },
+]) {
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test(`em ${width}x${height} o Nome focado fica visível (${reducedMotion})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      await page.setViewportSize({ width, height });
+      await rolarAteOFim(page);
+      await pararRelogio(page);
+      await botao(page).click();
+
+      await expect(nome(page)).toBeFocused();
+      expect(await nomeEscondido(page)).toBe(0);
+
+      await passarQuadros(page);
+      await terminarTroca(page);
+      await expect(nome(page)).toBeFocused();
+      expect(await nomeEscondido(page)).toBe(0);
+    });
+  }
+}
+
+for (const { width, height } of [
+  { width: 390, height: 844 },
+  { width: 1280, height: 720 },
+]) {
+  test(`em ${width}x${height} o cadastro abre no topo, com o Nome visível`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await tocarECongelar(page);
+    expect(await rolagem(page)).toBe(0);
+    expect(await nomeEscondido(page)).toBe(0);
+
+    await terminarTroca(page);
+    expect(await rolagem(page)).toBe(0);
+  });
+}
+
+test('com a tela inicial rolada até o fim, o cadastro abre no topo', async ({
+  page,
+}) => {
+  // A tela inicial não cabe nesta altura, mas o Nome cabe.
+  await page.setViewportSize({ width: 390, height: 600 });
+  await rolarAteOFim(page);
   await tocarECongelar(page);
-  const medir = () =>
-    nome(page).evaluate((campo) => ({
-      scrollY: window.scrollY,
-      nome: Math.round(campo.getBoundingClientRect().y),
-    }));
+  expect(await rolagem(page)).toBe(0);
+  expect(await nomeEscondido(page)).toBe(0);
 
-  await avancarPara(page, DURACAO - 1);
-  const antes = await medir();
   await terminarTroca(page);
-
-  expect(await medir()).toEqual(antes);
+  expect(await rolagem(page)).toBe(0);
 });
+
+for (const { width, height } of [
+  { width: 320, height: 480 },
+  { width: 640, height: 240 },
+]) {
+  test(`a rolagem não salta no fim da troca em ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await tocarECongelar(page);
+    const medir = () =>
+      nome(page).evaluate((campo) => ({
+        scrollY: window.scrollY,
+        nome: Math.round(campo.getBoundingClientRect().y),
+      }));
+
+    await avancarPara(page, DURACAO - 1);
+    const antes = await medir();
+    await terminarTroca(page);
+
+    expect(await medir()).toEqual(antes);
+  });
+}
 
 test('com movimento reduzido a troca é imediata', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
