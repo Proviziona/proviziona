@@ -22,6 +22,7 @@ Os apps cobrem somente o repositório `Proviziona/proviziona`. A `ScriptPlayerAg
 - Todo PR leva as labels corretas e o Felipe como revisor.
 - Toda issue e todo PR desenvolvidos pelos agentes têm a `ScriptPlayerAgent` como responsável (assignee).
 - Toda issue nasce com labels, milestone, Type, Priority e, quando houver, issue pai e bloqueios registrados em Relationships. O PR é ligado à issue em Development.
+- Toda issue aberta tem Effort. Start date e Target date ficam só nas issues Todo, In progress e In review: uma issue em Backlog só ganha datas quando sai dele. O ritmo planejado é de duas issues Low ou Medium por dia útil; uma High ocupa dois dias. As datas são previsões: seguem a prioridade e as dependências e mudam quando o plano muda. O roadmap ([#82](https://github.com/Proviziona/proviziona/issues/82)) é permanente e não tem Effort nem datas.
 - O status da issue acompanha o trabalho: Backlog para depois, Todo para o que já pode começar, In progress no desenvolvimento e In review quando o PR abre. Se o PR voltar para correção, a issue volta para In progress.
 - Os agentes comentam, mas não aprovam PRs, não fazem merge e não enviam commits para a `main`.
 - A `ScriptPlayerAgent` cuida das issues, dos PRs só de documentação, dos PRs do Dependabot e das mudanças em `.github/workflows`.
