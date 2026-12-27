@@ -162,6 +162,22 @@ describe('interface do aplicativo', () => {
     expect(raiz.textContent).toContain(vazia);
   });
 
+  it.each([
+    { nome: 'IPVA', mensagem: 'Provisionamento criado neste dispositivo.' },
+    { nome: ' ', mensagem: 'Informe o nome do provisionamento.' },
+  ])('editar o valor mantém a mensagem "$mensagem"', async (caso) => {
+    await montarApp(raiz, service);
+    preencher('input[name="nome"]', caso.nome);
+    preencher('input[name="valor"]', '1500,00');
+    preencher('input[name="dataAlvo"]', '2027-01-15');
+    await enviar();
+
+    digitar(obter('input[name="valor"]'), '1');
+    await aguardarMicrotarefas();
+
+    expect(obter('#mensagem').textContent).toBe(caso.mensagem);
+  });
+
   it('não mostra letras digitadas no valor alvo', async () => {
     await montarApp(raiz, service);
     const valor = obter<HTMLInputElement>('input[name="valor"]');
