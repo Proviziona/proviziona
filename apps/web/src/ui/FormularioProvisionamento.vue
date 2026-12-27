@@ -22,7 +22,7 @@ const mensagem = ref('');
 const campoNome = useTemplateRef('campoNome');
 
 onMounted(() => {
-  if (props.focarNome) campoNome.value?.focus({ preventScroll: true });
+  if (props.focarNome) campoNome.value?.focus();
 });
 
 /** Limpa a mensagem na tela, para que a mesma seja anunciada de novo. */
