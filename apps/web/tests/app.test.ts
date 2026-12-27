@@ -1,20 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ProvisionamentoRepository } from '../src/application/provisionamento-repository';
 import { ProvisionamentoService } from '../src/application/provisionamento-service';
-import type { Provisionamento } from '../src/domain/provisionamento';
 import { montarApp } from '../src/ui/app';
-
-class RepositoryEmMemoria implements ProvisionamentoRepository {
-  itens: Provisionamento[] = [];
-
-  async salvar(provisionamento: Provisionamento): Promise<void> {
-    this.itens.push(provisionamento);
-  }
-
-  async listar(): Promise<Provisionamento[]> {
-    return [...this.itens];
-  }
-}
+import { RepositoryEmMemoria, sequenciaDeIds } from './repository-em-memoria';
 
 const BOTAO_INICIAL = 'Criar meu primeiro plano';
 const LISTA_VAZIA = 'Você ainda não criou nenhum provisionamento.';
@@ -30,7 +17,7 @@ describe('interface do aplicativo', () => {
     document.body.append(raiz);
     repository = new RepositoryEmMemoria();
     service = new ProvisionamentoService(repository, {
-      gerarId: () => 'id-interface',
+      gerarId: sequenciaDeIds(),
       agora: () => new Date('2026-08-02T12:00:00.000Z'),
     });
   });
@@ -92,6 +79,27 @@ describe('interface do aplicativo', () => {
     expect(raiz.textContent).not.toMatch(/backup/i);
   });
 
+  it('mostra o valor e a data de cada ciclo do provisionamento', async () => {
+    const { ciclos, ...ipva } = await service.criar({
+      nome: 'IPVA',
+      valorAlvoCentavos: 150_000,
+      dataAlvo: '2027-01-15',
+    });
+    await repository.salvar(ipva, {
+      ...ciclos[0]!,
+      id: 'segundo-ciclo',
+      valorAlvoCentavos: 160_000,
+      dataAlvo: '2028-01-20',
+    });
+
+    await montarApp(raiz, service);
+
+    const lista = obter('#lista-provisionamentos').textContent;
+    expect(lista).toContain('IPVA');
+    expect(lista).toMatch(/15\/01\/2027\s*R\$\s+1\.500,00/);
+    expect(lista).toMatch(/20\/01\/2028\s*R\$\s+1\.600,00/);
+  });
+
   it('se a leitura falhar na abertura, mostra o cadastro e não a tela inicial', async () => {
     vi.spyOn(repository, 'listar').mockRejectedValue(
       new Error('Falha de leitura'),
@@ -149,7 +157,9 @@ describe('interface do aplicativo', () => {
     );
     await aguardarMicrotarefas();
 
-    expect(repository.itens).toMatchObject([{ valorAlvoCentavos: 150_000 }]);
+    expect(repository.itens).toMatchObject([
+      { ciclos: [{ valorAlvoCentavos: 150_000 }] },
+    ]);
     expect(valor.value).toBe('');
   });
 
