@@ -58,7 +58,9 @@ describe('interface do aplicativo', () => {
     await aguardarMicrotarefas();
 
     expect(repository.itens).toHaveLength(0);
-    expect(raiz.textContent).toContain('Informe um valor monetário válido.');
+    expect(raiz.textContent).toContain(
+      'Informe um valor monetário válido. Exemplo: 1.500,00.',
+    );
 
     preencher('input[name="valor"]', '1500,00');
     obter<HTMLFormElement>('#form-provisionamento').dispatchEvent(
@@ -112,7 +114,7 @@ describe('interface do aplicativo', () => {
     preencher('input[name="nome"]', 'IPVA');
     preencher('input[name="valor"]', 'abc');
     preencher('input[name="dataAlvo"]', '2027-01-15');
-    const erro = 'Informe um valor monetário válido.';
+    const erro = 'Informe um valor monetário válido. Exemplo: 1.500,00.';
     await enviar();
     expect(obter('#mensagem').textContent).toBe(erro);
 
