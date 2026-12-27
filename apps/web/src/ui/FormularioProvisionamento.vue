@@ -5,6 +5,7 @@ import {
   converterValorParaCentavos,
   ErroDeValidacao,
 } from '../domain/provisionamento';
+import CampoValorAlvo from './CampoValorAlvo.vue';
 
 const props = defineProps<{
   service: ProvisionamentoService;
@@ -56,16 +57,7 @@ async function enviar(): Promise<void> {
         />
       </label>
       <div class="campos-linha">
-        <label>
-          Valor alvo
-          <input
-            v-model="valor"
-            name="valor"
-            required
-            inputmode="decimal"
-            placeholder="0,00"
-          />
-        </label>
+        <CampoValorAlvo v-model="valor" />
         <label>
           Data alvo
           <input v-model="dataAlvo" name="dataAlvo" required type="date" />

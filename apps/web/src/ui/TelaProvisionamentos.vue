@@ -7,7 +7,7 @@ import ListaProvisionamentos from './ListaProvisionamentos.vue';
 
 const props = defineProps<{ service: ProvisionamentoService }>();
 
-// Fica indefinido até a primeira leitura, para não anunciar uma lista vazia.
+// Fica indefinido até a primeira leitura, para não mostrar a lista como vazia.
 const itens = shallowRef<Provisionamento[]>();
 
 async function atualizarLista(): Promise<void> {
