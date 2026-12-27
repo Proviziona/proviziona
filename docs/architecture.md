@@ -44,7 +44,7 @@ O servidor só participa quando o usuário ativa voluntariamente um recurso que 
 
 ### Tecnologias
 
-- **Aplicativo:** um único código web em TypeScript, usado no navegador e nas distribuições nativas.
+- **Aplicativo:** um único código web em TypeScript, com telas em Vue, usado no navegador e nas distribuições nativas.
 - **Desktop:** Tauri, empacotando esse mesmo código web para Windows e Linux.
 - **Celular:** Capacitor, começando pelo Android; o iOS fica para o futuro.
 - **Servidor:** PHP com o framework Elavora. A nuvem oficial e o self-host executam a mesma API.
@@ -73,8 +73,16 @@ Dentro de `apps/web/src`, as dependências apontam para o domínio:
 domain/         Entidades e regras, sem dependência de interface, banco ou rede
 application/    Casos de uso e contratos de repositório
 infra/          Implementações dos contratos, como a persistência local
-ui/             Interface do usuário
+ui/             Interface do usuário, em componentes Vue
 ```
+
+### Telas em Vue
+
+As telas são montadas com componentes Vue 3. Decisão de 27/12/2026, registrada na [#147](https://github.com/Proviziona/proviziona/issues/147).
+
+- **Motivo:** dividir as telas em componentes, não montar HTML em string e verificar os tipos também na tela.
+- **Limite:** o Vue fica em `ui/`. Domínio, serviço e repositório não dependem dele.
+- **Custo:** o JavaScript do app passou de 5,23 KB para 73,90 KB (compactado, de 2,33 KB para 29,10 KB).
 
 ## Modelo de acesso
 

@@ -49,7 +49,7 @@ describe('interface do aplicativo', () => {
   it('cria e lista um provisionamento pelo formulário', async () => {
     await montarApp(raiz, service);
     preencher('input[name="nome"]', 'IPVA <2027>');
-    preencher('input[name="valor"]', '1.500,00');
+    preencher('input[name="valor"]', 'abc');
     preencher('input[name="dataAlvo"]', '2027-01-15');
 
     obter<HTMLFormElement>('#form-provisionamento').dispatchEvent(
@@ -76,8 +76,51 @@ describe('interface do aplicativo', () => {
     );
   });
 
+  it('grava em centavos o valor mostrado e limpa o campo', async () => {
+    await montarApp(raiz, service);
+    const valor = obter<HTMLInputElement>('input[name="valor"]');
+    preencher('input[name="nome"]', 'IPVA');
+    preencher('input[name="dataAlvo"]', '2027-01-15');
+
+    digitar(valor, '150000');
+    expect(valor.value).toBe('1.500,00');
+
+    obter<HTMLFormElement>('#form-provisionamento').dispatchEvent(
+      new Event('submit', { bubbles: true, cancelable: true }),
+    );
+    await aguardarMicrotarefas();
+
+    expect(repository.itens).toMatchObject([{ valorAlvoCentavos: 150_000 }]);
+    expect(valor.value).toBe('');
+  });
+
+  it('não mostra letras digitadas no valor alvo', async () => {
+    await montarApp(raiz, service);
+    const valor = obter<HTMLInputElement>('input[name="valor"]');
+
+    digitar(valor, 'a1b5c');
+
+    expect(valor.value).toBe('0,15');
+  });
+
   function preencher(seletor: string, valor: string): void {
-    obter<HTMLInputElement>(seletor).value = valor;
+    const campo = obter<HTMLInputElement>(seletor);
+    campo.value = valor;
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // Só acrescenta no fim. Colagem, exclusão e cursor dependem do navegador real
+  // e estão em a11y/valor-alvo.a11y.ts.
+  function digitar(campo: HTMLInputElement, texto: string): void {
+    for (const data of texto) {
+      const opcoes = { data, inputType: 'insertText', bubbles: true };
+      const permitido = campo.dispatchEvent(
+        new InputEvent('beforeinput', { ...opcoes, cancelable: true }),
+      );
+      if (!permitido) continue;
+      campo.value += data;
+      campo.dispatchEvent(new InputEvent('input', opcoes));
+    }
   }
 
   function obter<T extends Element>(seletor: string): T {
