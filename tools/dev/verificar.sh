@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Roda as verificações da CI. Uso: verificar.sh [--tudo | app|servidor|agentes|dev ...]. Veja README.md.
+set -euo pipefail
+source "$(dirname "${BASH_SOURCE[0]}")/comum.sh"
+
+todas=(app servidor agentes dev)
+declare -A pastas=([app]=apps/web [servidor]=server [agentes]=tools/agentes [dev]=tools/dev)
+uid=$(id -u)
+
+uso() { echo "Uso: $0 [--tudo | ${todas[*]}]" >&2; exit 2; }
+
+pedidas=()
+for argumento in "$@"; do
+  case $argumento in
+    --tudo) pedidas=("${todas[@]}") ;;
+    app | servidor | agentes | dev) pedidas+=("$argumento") ;;
+    *) uso ;;
+  esac
+done
+
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/proviziona-verificar-$uid.lock"
+flock --nonblock 9 || { echo 'Esperando outra verificação terminar.'; flock 9; }
+
+# A pasta padrão fica no disco: em muitos sistemas, /tmp usa a memória.
+temporaria=$(mktemp -d -p "${TMPDIR:-/var/tmp}" proviziona-verificar-XXXXXX)
+copia=$temporaria/copia
+logs=$temporaria/logs
+conteiner=proviziona-verificar-$uid
+imagem=proviziona-verificar-$uid
+falhas=0
+
+limpar() {
+  trap '' INT TERM
+  docker rm --force "$conteiner" >/dev/null 2>&1 || true
+  docker image rm "$imagem:servidor" "$imagem:dev" >/dev/null 2>&1 || true
+  rm -rf "$copia" "$temporaria/indice"
+  # Os logs só ficam quando algo falhou.
+  [ "$falhas" -gt 0 ] || rm -rf "$temporaria"
+}
+trap limpar EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# Verifica uma cópia do que está no repositório agora, inclusive o que não foi commitado.
+mkdir "$copia" "$logs"
+export GIT_INDEX_FILE=$temporaria/indice
+git read-tree HEAD
+git add --all
+arvore=$(git write-tree)
+git checkout-index --all --prefix="$copia/"
+unset GIT_INDEX_FILE
+
+mudadas=()
+if base=$(git merge-base origin/main HEAD 2>/dev/null); then
+  mudou() { ! git diff --quiet --no-renames "$base" "$arvore" -- "$@"; }
+  for parte in "${todas[@]}"; do
+    if mudou "${pastas[$parte]}" tools/dev .github/workflows/ci.yml; then mudadas+=("$parte"); fi
+  done
+elif [ $# -eq 0 ]; then
+  parar 'Não foi possível comparar com a origin/main. Rode git fetch origin ou informe as partes.'
+fi
+
+if [ $# -gt 0 ]; then partes=("${pedidas[@]}"); else partes=("${mudadas[@]}"); fi
+
+etapa() { # PARTE DESCRICAO COMANDO [ARGUMENTOS]
+  local parte=$1 descricao=$2 inicio=$SECONDS log
+  shift 2
+  log="$logs/$parte-${descricao// /-}.log"
+  if "$@" >"$log" 2>&1; then
+    echo "passou $parte: $descricao ($((SECONDS - inicio))s)"
+  else
+    falhas=$((falhas + 1))
+    echo "falhou $parte: $descricao ($((SECONDS - inicio))s)"
+    # Sem as linhas dos testes que passaram.
+    sed -E '/^ *(✔|✓|ℹ)/d; s/^/    /' "$log" | tail -n 40
+    echo "    Log completo: $log"
+    return 1
+  fi
+}
+
+limites=()
+if [ -z "${CI:-}" ]; then
+  cpus=$(nproc)
+  limites=(--cpu-shares 128 --cpus "${VERIFICAR_CPUS:-$((cpus < 3 ? cpus : 3))}")
+  renice -n 10 $$ >/dev/null 2>&1 || true
+fi
+
+conter() { # REDE PASTA[:ro] OPCOES_E_COMANDO...
+  local rede=$1 pasta=$2
+  shift 2
+  docker run --rm --init --name "$conteiner" --network "$rede" "${limites[@]}" \
+    --user "$uid:$(id -g)" --security-opt label=disable --env HOME=/tmp --env NO_COLOR=1 \
+    --volume "$copia/$pasta" --workdir /app "$@"
+}
+
+# Os downloads usam a rede do computador para não criar outra: isso derruba conexões do navegador.
+verificar_app() {
+  local pasta=apps/web:/app node=node:22-bookworm-slim playwright
+  playwright=$(jq --raw-output '.devDependencies["@playwright/test"]' "$copia/apps/web/package.json")
+  etapa app instalação conter host "$pasta" "$node" npm ci || return 0
+  etapa app check conter none "$pasta" "$node" npm run check || true
+  etapa app acessibilidade conter none "$pasta" --ipc=host "mcr.microsoft.com/playwright:v$playwright-noble" npm run test:a11y || true
+}
+
+# O estágio `dependencies` tem o Composer e o mesmo PHP da imagem final.
+verificar_servidor() {
+  local pasta=server:/app
+  if etapa servidor imagem docker build --network host --target dependencies --tag "$imagem:servidor" "$copia/server" \
+    && etapa servidor instalação conter host "$pasta" "$imagem:servidor" composer install --no-interaction --no-progress --prefer-dist; then
+    etapa servidor check conter none "$pasta" "$imagem:servidor" composer check || true
+  fi
+  etapa servidor imagem.sh "$copia/server/tests/imagem.sh" || true
+}
+
+verificar_agentes() {
+  etapa agentes testes conter none tools/agentes:/app:ro node:22-bookworm-slim node --test --test-reporter=spec 'tests/*.test.mjs' || true
+}
+
+verificar_dev() {
+  etapa dev imagem docker build --network host --tag "$imagem:dev" --file "$copia/tools/dev/tests/Dockerfile" "$copia/tools/dev/tests" || return 0
+  etapa dev testes conter none tools/dev:/app:ro "$imagem:dev" node --test --test-reporter=spec 'tests/*.test.mjs' || true
+}
+
+for parte in "${todas[@]}"; do
+  case " ${partes[*]} " in *" $parte "*) "verificar_$parte" ;; esac
+done
+[ "$falhas" -eq 0 ] || parar "$falhas verificação(ões) com falha."
+
+if [ ${#partes[@]} -eq 0 ]; then echo 'Nenhuma parte mudou em relação à origin/main.'; fi
+
+# O abrir-pr.sh aproveita o resultado só se todas as partes que mudaram passaram.
+[ -n "$base" ] || exit 0
+for parte in "${mudadas[@]}"; do
+  case " ${partes[*]} " in *" $parte "*) ;; *) exit 0 ;; esac
+done
+mkdir -p "$(dirname "$(registro "$arvore")")"
+touch "$(registro "$arvore")"
