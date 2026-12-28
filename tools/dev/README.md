@@ -28,7 +28,7 @@ tools/dev/verificar.sh --tudo      # todas as partes
 - **Partes que mudaram:** compara com a `origin/main` já baixada e conta o que ainda não foi commitado. Mudança em `tools/dev` ou em `.github/workflows/ci.yml` conta como todas as partes; outros arquivos fora das pastas da tabela não contam. Se nenhuma parte mudou, avisa e sai com `0`.
 - **Saída:** uma linha por verificação, com o resultado e o tempo. Uma falha não impede as outras verificações. Cada falha mostra só o trecho útil e o caminho do log completo.
 - **Repositório:** nada é escrito nele. `node_modules`, `dist` e `vendor` ficam em área temporária, apagada no fim, inclusive com `Ctrl+C`.
-- **Computador:** uma execução por vez para cada usuário; a próxima espera a vez, inclusive durante o `imagem.sh`. A prioridade é baixa e o limite é de 3 CPUs; para mudar, definir `VERIFICAR_CPUS`. Na CI, não há limite.
+- **Computador:** uma execução por vez para cada usuário; a próxima espera a vez, inclusive durante o `imagem.sh`. A trava é o arquivo `${XDG_RUNTIME_DIR:-/tmp}/proviziona-verificar-UID.lock`, em que `UID` é o número do usuário. A prioridade é baixa e o limite é de 3 CPUs; para mudar, definir `VERIFICAR_CPUS`. Na CI, não há limite.
 - **Rede:** só para baixar imagens e pacotes. As verificações rodam sem rede.
 
 Quando todas as partes que mudaram passam, o script registra, fora do repositório, o conteúdo verificado. O `abrir-pr.sh` usa esse registro.
@@ -81,4 +81,4 @@ Executar de novo com a mesma entrada dá o mesmo resultado. Um PR que já está 
 tools/dev/verificar.sh dev
 ```
 
-O `git`, o `gh` e o Docker são simulados; nenhum PR é aberto.
+Os testes rodam na imagem de [`tests/Dockerfile`](tests/Dockerfile). O Git é de verdade, em um repositório temporário; só o `gh` e o Docker são simulados. Nenhum PR é aberto.
