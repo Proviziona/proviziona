@@ -61,6 +61,7 @@ elif [ $# -eq 0 ]; then
 fi
 
 if [ $# -gt 0 ]; then partes=("${pedidas[@]}"); else partes=("${mudadas[@]}"); fi
+escolhida() { [[ " ${partes[*]} " == *" $1 "* ]]; }
 
 etapa() { # PARTE DESCRICAO COMANDO [ARGUMENTOS]
   local parte=$1 descricao=$2 inicio=$SECONDS log
@@ -71,8 +72,8 @@ etapa() { # PARTE DESCRICAO COMANDO [ARGUMENTOS]
   else
     falhas=$((falhas + 1))
     echo "falhou $parte: $descricao ($((SECONDS - inicio))s)"
-    # Sem as linhas dos testes que passaram.
-    sed -E '/^ *(✔|✓|ℹ)/d; s/^/    /' "$log" | tail -n 40
+    # Na CI não há como abrir o log depois. No computador, saem as linhas dos testes que passaram.
+    if [ -n "${CI:-}" ]; then sed 's/^/    /' "$log"; else sed -E '/^ *(✔|✓|ℹ)/d; s/^/    /' "$log" | tail -n 40; fi
     echo "    Log completo: $log"
     return 1
   fi
@@ -89,7 +90,8 @@ conter() { # REDE PASTA[:ro] OPCOES_E_COMANDO...
   local rede=$1 pasta=$2
   shift 2
   docker run --rm --init --name "$conteiner" --network "$rede" "${limites[@]}" \
-    --user "$uid:$(id -g)" --security-opt label=disable --env HOME=/tmp --env NO_COLOR=1 \
+    --user "$uid:$(id -g)" --cap-drop ALL --security-opt no-new-privileges --security-opt label=disable \
+    --env HOME=/tmp --env NO_COLOR=1 \
     --volume "$copia/$pasta" --workdir /app "$@"
 }
 
@@ -97,19 +99,19 @@ conter() { # REDE PASTA[:ro] OPCOES_E_COMANDO...
 verificar_app() {
   local pasta=apps/web:/app node=node:22-bookworm-slim playwright
   playwright=$(jq --raw-output '.devDependencies["@playwright/test"]' "$copia/apps/web/package.json")
-  etapa app instalação conter host "$pasta" "$node" npm ci || return 0
+  etapa app instalação conter host "$pasta" "$node" npm ci --ignore-scripts || return 0
   etapa app check conter none "$pasta" "$node" npm run check || true
   etapa app acessibilidade conter none "$pasta" --ipc=host "mcr.microsoft.com/playwright:v$playwright-noble" npm run test:a11y || true
 }
 
+# O imagem.sh roda no computador: vem antes de qualquer contêiner que possa alterar a pasta dele.
 # O estágio `dependencies` tem o Composer e o mesmo PHP da imagem final.
 verificar_servidor() {
   local pasta=server:/app
-  if etapa servidor imagem docker build --network host --target dependencies --tag "$imagem:servidor" "$copia/server" \
-    && etapa servidor instalação conter host "$pasta" "$imagem:servidor" composer install --no-interaction --no-progress --prefer-dist; then
-    etapa servidor check conter none "$pasta" "$imagem:servidor" composer check || true
-  fi
   etapa servidor imagem.sh "$copia/server/tests/imagem.sh" || true
+  etapa servidor imagem docker build --network host --target dependencies --tag "$imagem:servidor" "$copia/server" || return 0
+  etapa servidor instalação conter host "$pasta" "$imagem:servidor" composer install --no-interaction --no-progress --prefer-dist || return 0
+  etapa servidor check conter none "$pasta" "$imagem:servidor" composer check || true
 }
 
 verificar_agentes() {
@@ -122,7 +124,7 @@ verificar_dev() {
 }
 
 for parte in "${todas[@]}"; do
-  case " ${partes[*]} " in *" $parte "*) "verificar_$parte" ;; esac
+  if escolhida "$parte"; then "verificar_$parte"; fi
 done
 [ "$falhas" -eq 0 ] || parar "$falhas verificação(ões) com falha."
 
@@ -131,7 +133,7 @@ if [ ${#partes[@]} -eq 0 ]; then echo 'Nenhuma parte mudou em relação à origi
 # O abrir-pr.sh aproveita o resultado só se todas as partes que mudaram passaram.
 [ -n "$base" ] || exit 0
 for parte in "${mudadas[@]}"; do
-  case " ${partes[*]} " in *" $parte "*) ;; *) exit 0 ;; esac
+  escolhida "$parte" || exit 0
 done
 mkdir -p "$(dirname "$(registro "$arvore")")"
 touch "$(registro "$arvore")"

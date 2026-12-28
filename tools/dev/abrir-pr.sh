@@ -63,7 +63,8 @@ da_issue=$(jq -r '.labels[].name | select(
   IN("bug", "enhancement", "documentation", "security", "type: infrastructure", "type: test") or startswith("area: "))' <<<"$dados")
 [ -z "$da_issue" ] || mapfile -t -O "${#labels[@]}" labels <<<"$da_issue"
 
-pr=$(gh pr list --head "$branch" --state open --json url,isDraft,reviewRequests,reviews --jq '.[0] // empty') || parar 'Não foi possível consultar os PRs da branch.'
+pr=$(gh pr list --head "$branch" --state open --json url,isDraft,isCrossRepository,reviewRequests,reviews \
+  --jq 'map(select(.isCrossRepository | not))[0] // empty') || parar 'Não foi possível consultar os PRs da branch.'
 url='' rascunho='' revisor=(--add-reviewer Felipe-Cavalca)
 if [ -n "$pr" ]; then
   url=$(jq -r .url <<<"$pr")
@@ -73,14 +74,15 @@ if [ -n "$pr" ]; then
   if grep -qx Felipe-Cavalca <<<"$chamados"; then revisor=(); fi
 fi
 
-# O app dev não pode enviar workflows.
+# O app dev não pode enviar workflows. Um merge que só traz os da main não é mudança da branch.
 commit=$(git rev-parse HEAD)
 remoto=$(git ls-remote origin "refs/heads/$branch" | cut -f 1) || parar 'Não foi possível consultar a branch no GitHub.'
 if [ -n "$remoto" ] && ! git merge-base --is-ancestor "$remoto" "$commit" 2>/dev/null; then
   recusar 'a branch no GitHub tem commits que não estão aqui'
 fi
 workflows=$(git rev-list --full-history "$commit" --not origin/main ${remoto:+"$remoto"} -- .github/workflows)
-[ -z "$workflows" ] || recusar 'há mudança em .github/workflows; a ScriptPlayerAgent precisa enviar a branch antes'
+[ -z "$workflows" ] || git diff --quiet origin/main "$commit" -- .github/workflows \
+  || recusar 'há mudança em .github/workflows; a ScriptPlayerAgent precisa enviar a branch antes'
 
 arvore=$(git rev-parse "$commit^{tree}")
 if [ -n "$simular" ]; then
