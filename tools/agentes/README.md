@@ -107,7 +107,7 @@ Exemplos, a partir da worktree da tarefa:
 ```bash
 tools/agentes/agente.sh docs git commit -m "docs: descreve o ciclo"
 tools/agentes/agente.sh docs git push origin feat/ciclo
-tools/agentes/agente.sh dev tools/dev/abrir-pr.sh ISSUE --titulo "feat: adiciona ciclo" --corpo pr.md
+tools/agentes/agente.sh dev tools/dev/abrir-pr.sh ISSUE --titulo "feat: adiciona ciclo" --corpo ~/pr.md
 tools/agentes/agente.sh acessibilidade gh pr review NUMERO --comment --body-file revisao.md
 ```
 

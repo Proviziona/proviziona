@@ -21,14 +21,15 @@ tools/dev/verificar.sh --tudo      # todas as partes
 | Parte | Pasta | Verificações |
 |---|---|---|
 | `app` | `apps/web` | Formatação, lint, tipos, testes, build e acessibilidade |
-| `servidor` | `server` | Lint, testes, análise e [`imagem.sh`](../../server/tests/imagem.sh) |
+| `servidor` | `server` | [`imagem.sh`](../../server/tests/imagem.sh), lint, testes e análise |
 | `agentes` | `tools/agentes` | Testes |
 | `dev` | `tools/dev` | Testes |
 
 - **Partes que mudaram:** compara com a `origin/main` já baixada e conta o que ainda não foi commitado. Mudança em `tools/dev` ou em `.github/workflows/ci.yml` conta como todas as partes; outros arquivos fora das pastas da tabela não contam. Se nenhuma parte mudou, avisa e sai com `0`.
-- **Saída:** uma linha por verificação, com o resultado e o tempo. Uma falha não impede as outras verificações. Cada falha mostra só o trecho útil e o caminho do log completo.
+- **Saída:** uma linha por etapa, com o resultado e o tempo. A falha mostra só o trecho útil e o caminho do log completo. Na CI, mostra o log completo.
+- **Falhas:** uma falha não impede as outras etapas, mas cada etapa, como o `check`, para no primeiro erro. Se a instalação falhar, as etapas que dependem dela não rodam.
 - **Repositório:** nada é escrito nele. `node_modules`, `dist` e `vendor` ficam em área temporária, apagada no fim, inclusive com `Ctrl+C`.
-- **Computador:** uma execução por vez para cada usuário; a próxima espera a vez, inclusive durante o `imagem.sh`. A trava é o arquivo `${XDG_RUNTIME_DIR:-/tmp}/proviziona-verificar-UID.lock`, em que `UID` é o número do usuário. A prioridade é baixa e o limite é de 3 CPUs; para mudar, definir `VERIFICAR_CPUS`. Na CI, não há limite.
+- **Computador:** uma execução por vez para cada usuário; a próxima espera a vez, inclusive durante o `imagem.sh`. A trava é o arquivo `${XDG_RUNTIME_DIR:-/tmp}/proviziona-verificar-UID.lock`, em que `UID` é o número do usuário. A prioridade é baixa e o limite é de 3 CPUs; para mudar, definir `VERIFICAR_CPUS`. O limite vale para os contêineres das verificações, não para a construção de imagens nem para o `imagem.sh`. Na CI, não há limite.
 - **Rede:** só para baixar imagens e pacotes. As verificações rodam sem rede.
 
 Quando todas as partes que mudaram passam, o script registra, fora do repositório, o conteúdo verificado. O `abrir-pr.sh` usa esse registro.
@@ -39,8 +40,10 @@ Abre o PR da branch atual ou atualiza o que já existe.
 
 ```bash
 tools/agentes/agente.sh dev tools/dev/abrir-pr.sh 142 \
-  --titulo "feat: adiciona ciclo" --corpo pr.md --label enhancement
+  --titulo "feat: adiciona ciclo" --corpo ~/pr.md --label enhancement
 ```
+
+O arquivo do `--corpo` fica fora da pasta do projeto. Dentro dela, ele conta como alteração não commitada, e o script recusa.
 
 | Opção | Uso |
 |---|---|
@@ -60,14 +63,14 @@ tools/agentes/agente.sh dev tools/dev/abrir-pr.sh 142 \
 - corpo com `Generated with` ou `Co-Authored-By`;
 - corpo com `Closes #N` da mesma issue junto com `--refs`;
 - issue fechada ou inexistente;
-- branch com mudança em `.github/workflows` ainda não enviada. O app `dev` não tem essa permissão: a `ScriptPlayerAgent` envia a branch antes.
+- branch com mudança em `.github/workflows` ainda não enviada. O app `dev` não tem essa permissão: a `ScriptPlayerAgent` envia a branch antes. Um merge da `main` não é recusado se a pasta ficar igual à da `origin/main`.
 
 Itens desmarcados no checklist e `Closes` de outra issue são aceitos.
 
 ### O que faz
 
 1. Confere se o commit atual passou no `verificar.sh`. Se não houver registro dele, roda o `verificar.sh` e para se algo falhar.
-2. Envia a branch e abre o PR. Se já houver um PR aberto da branch, atualiza o título e o texto dele.
+2. Envia a branch e abre o PR. Se já houver um PR aberto da branch, atualiza o título e o texto dele. PRs de fork são ignorados.
 3. Acrescenta `Closes #N` ou `Refs #N` ao texto, se faltar.
 4. Aplica as labels informadas e as da issue que servem para PR: `bug`, `enhancement`, `documentation`, `security`, `type: infrastructure`, `type: test` e as `area:`. Não remove labels.
 5. Aplica a milestone da issue, a `ScriptPlayerAgent` como responsável e o Felipe como revisor.
