@@ -7,6 +7,10 @@ ARG INSTALL_POSTGRESQL=1
 
 WORKDIR /app
 
+# A imagem oficial deixou de trazer a mbstring no PHP 8.6.
+RUN apk add --no-cache oniguruma-dev \
+    && docker-php-ext-install mbstring
+
 RUN if [ "$INSTALL_POSTGRESQL" = "1" ]; then \
         apk add --no-cache libpq-dev \
         && docker-php-ext-install pdo_pgsql; \
