@@ -1,0 +1,80 @@
+# Scripts de desenvolvimento
+
+Executar a partir da raiz do repositório. É preciso ter Docker, Git, `flock` e `jq`; o `abrir-pr.sh` também usa o `gh`. Nada é instalado no computador.
+
+| Código de saída | Significado |
+|---|---|
+| `0` | Tudo certo |
+| `1` | Uma verificação falhou, ou o script recusou ou não conseguiu continuar |
+| `2` | Uso errado |
+
+## verificar
+
+Roda as mesmas verificações da CI. A CI chama este script, para não haver duas listas.
+
+```bash
+tools/dev/verificar.sh             # só as partes que mudaram
+tools/dev/verificar.sh app agentes # as partes informadas
+tools/dev/verificar.sh --tudo      # todas as partes
+```
+
+| Parte | Pasta | Verificações |
+|---|---|---|
+| `app` | `apps/web` | Formatação, lint, tipos, testes, build e acessibilidade |
+| `servidor` | `server` | Lint, testes, análise e [`imagem.sh`](../../server/tests/imagem.sh) |
+| `agentes` | `tools/agentes` | Testes |
+| `dev` | `tools/dev` | Testes |
+
+- **Partes que mudaram:** compara com a `origin/main` já baixada e conta o que ainda não foi commitado. Se nenhuma parte mudou, avisa e sai com `0`.
+- **Saída:** uma linha por verificação, com o resultado e o tempo. Uma falha não impede as outras verificações. Cada falha mostra só o trecho útil e o caminho do log completo.
+- **Repositório:** nada é escrito nele. `node_modules`, `dist` e `vendor` ficam em área temporária, apagada no fim, inclusive com `Ctrl+C`.
+- **Computador:** uma execução por vez para cada usuário; a próxima espera a vez. A prioridade é baixa e o limite é de 3 CPUs; para mudar, definir `VERIFICAR_CPUS`. Na CI, não há limite.
+- **Rede:** só para baixar imagens e pacotes. As verificações rodam sem rede.
+
+Quando todas as partes que mudaram passam, o script registra, fora do repositório, o conteúdo verificado. O `abrir-pr.sh` usa esse registro.
+
+## abrir-pr
+
+Abre o PR da branch atual ou atualiza o que já existe.
+
+```bash
+tools/agentes/agente.sh dev tools/dev/abrir-pr.sh 142 \
+  --titulo "feat: adiciona ciclo" --corpo pr.md --label enhancement
+```
+
+| Opção | Uso |
+|---|---|
+| `ISSUE` | Número da issue. Obrigatório |
+| `--titulo` | Título no formato `tipo: descrição`. Obrigatório |
+| `--corpo` | Arquivo com o texto do PR. Obrigatório |
+| `--refs` | Liga com `Refs #N`, sem fechar a issue. O padrão é `Closes #N` |
+| `--label` | Label a mais. Pode ser repetida |
+| `--pronto` | Abre pronto para revisão. O padrão é rascunho |
+| `--simular` | Mostra o que faria, sem escrever nada |
+
+### O que recusa
+
+- branch `main` ou alteração não commitada;
+- título fora do formato. Tipos aceitos: `feat`, `fix`, `docs`, `test`, `refactor`, `chore` e `ci`, com escopo opcional, como `chore(deps): descrição`;
+- corpo sem uma das seções do [modelo de PR](../../.github/PULL_REQUEST_TEMPLATE.md) ou com seção vazia;
+- corpo com `Generated with` ou `Co-Authored-By`;
+- issue fechada ou inexistente.
+
+### O que faz
+
+1. Confere se o commit atual passou no `verificar.sh`. Se não houver registro dele, roda o `verificar.sh` e para se algo falhar.
+2. Envia a branch e abre o PR. Se já houver um PR aberto da branch, atualiza o título e o texto dele.
+3. Acrescenta `Closes #N` ou `Refs #N` ao texto, se faltar.
+4. Aplica as labels informadas e as da issue que servem para PR: `bug`, `enhancement`, `documentation`, `security`, `type: infrastructure`, `type: test` e as `area:`. Não remove labels.
+5. Aplica a milestone da issue, a `ScriptPlayerAgent` como responsável e o Felipe como revisor.
+6. Muda o status da issue: In review com o PR pronto, In progress com rascunho.
+
+Executar de novo com a mesma entrada dá o mesmo resultado. Um PR que já está pronto não volta a rascunho. O script nunca mostra tokens.
+
+## Testes
+
+```bash
+tools/dev/verificar.sh dev
+```
+
+O `git`, o `gh` e o Docker são simulados; nenhum PR é aberto.
