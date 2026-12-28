@@ -227,7 +227,7 @@ describe('interface do aplicativo', () => {
     { nome: 'IPVA', mensagem: 'Provisionamento criado neste dispositivo.' },
     { nome: ' ', mensagem: 'Informe o nome do provisionamento.' },
   ])('editar o valor mantém a mensagem "$mensagem"', async (caso) => {
-    await montarApp(raiz, service);
+    await abrirCadastro();
     preencher('input[name="nome"]', caso.nome);
     preencher('input[name="valor"]', '1500,00');
     preencher('input[name="dataAlvo"]', '2027-01-15');
