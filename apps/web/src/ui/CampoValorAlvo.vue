@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { watch } from 'vue';
+import { useTemplateRef, watch } from 'vue';
 import {
+  aplicarComposicao,
   aplicarEdicao,
   desfazerEdicao,
   ehTextoInserido,
@@ -10,6 +11,7 @@ import {
 
 const valor = defineModel<string>({ required: true });
 const emit = defineEmits<{ edicaoAceita: []; colagemRecusada: [] }>();
+const entrada = useTemplateRef('entrada');
 
 // O valor do modelo só muda quando o formulário é atualizado. Duas edições
 // seguidas precisam do valor que já está no campo.
@@ -18,21 +20,56 @@ watch(valor, (novo) => {
   atual = novo;
 });
 
-// Alterar o campo no meio de uma composição, usada por alguns teclados, repete
-// o que já foi digitado. Por isso, a máscara só é aplicada no fim dela.
-let compondo = false;
+// Alguns teclados compõem o texto antes de confirmar; nulo quando não há
+// composição. Alterar o campo no meio dela repete o que já foi digitado. Por
+// isso, a máscara só é aplicada no fim.
+let composicao: { substituiSelecao: boolean; cancelada: boolean } | null = null;
+// No Firefox, o input da última edição vem depois do fim da composição, quando
+// ela já foi aplicada.
+let jaAplicada = false;
+
+function aoIniciarComposicao(evento: CompositionEvent): void {
+  // Sem trecho selecionado, o teclado pode estar recompondo o próprio valor.
+  composicao = { substituiSelecao: evento.data !== '', cancelada: false };
+}
+
+function antesDeEditar(evento: Event): void {
+  const { inputType: tipo, data } = evento as InputEvent;
+  jaAplicada = false;
+  if (!composicao) return;
+  // Cancelar e apagar chegam sem texto; só o cancelamento devolve o trecho.
+  composicao.cancelada =
+    composicao.substituiSelecao && !data && !tipo.startsWith('deleteContent');
+}
 
 function aoEditar(evento: Event): void {
-  if (compondo) return;
   // Um evento sem tipo é um preenchimento automático ou por script.
   const { inputType: tipo = '', data = null } = evento as Partial<InputEvent>;
+  if (composicao || (jaAplicada && tipo)) return;
   editar(evento.target as HTMLInputElement, tipo, data);
 }
 
-function aoTerminarComposicao(evento: CompositionEvent): void {
-  compondo = false;
-  const campo = evento.target as HTMLInputElement;
-  editar(campo, 'insertCompositionText', evento.data);
+function aoTerminarComposicao(): void {
+  jaAplicada = true;
+  if (composicao?.cancelada && entrada.value) {
+    mostrar(entrada.value, desfazerEdicao(atual, lerCampo(entrada.value)));
+    composicao = null;
+  }
+  encerrarComposicao();
+}
+
+/** Aplica a máscara ao que está no campo, como no envio do formulário. */
+function encerrarComposicao(): void {
+  if (!composicao || !entrada.value) return;
+  composicao = null;
+  aceitar(entrada.value, aplicarComposicao(atual, lerCampo(entrada.value)));
+}
+
+defineExpose({ encerrarComposicao });
+
+function lerCampo(campo: HTMLInputElement): ConteudoDoCampo {
+  const cursor = campo.selectionStart ?? campo.value.length;
+  return { valor: campo.value, cursor };
 }
 
 function editar(
@@ -40,8 +77,7 @@ function editar(
   tipo: string,
   texto: string | null,
 ): void {
-  const cursor = campo.selectionStart ?? campo.value.length;
-  const editado = { valor: campo.value, cursor };
+  const editado = lerCampo(campo);
 
   if (ehTextoInserido(tipo, texto)) {
     mostrar(campo, desfazerEdicao(atual, editado));
@@ -49,7 +85,10 @@ function editar(
     return;
   }
 
-  const conteudo = aplicarEdicao(atual, editado, tipo, texto);
+  aceitar(campo, aplicarEdicao(atual, editado, tipo, texto));
+}
+
+function aceitar(campo: HTMLInputElement, conteudo: ConteudoDoCampo): void {
   if (conteudo.valor !== atual) emit('edicaoAceita');
   mostrar(campo, conteudo);
 }
@@ -93,13 +132,15 @@ function mostrar(campo: HTMLInputElement, conteudo: ConteudoDoCampo): void {
   <label>
     Valor alvo
     <input
+      ref="entrada"
       :value="valor"
       name="valor"
       required
       inputmode="numeric"
       placeholder="0,00"
+      @beforeinput="antesDeEditar"
       @input="aoEditar"
-      @compositionstart="compondo = true"
+      @compositionstart="aoIniciarComposicao"
       @compositionend="aoTerminarComposicao"
       @paste.prevent="aoColar"
       @drop.prevent="aoSoltar"
