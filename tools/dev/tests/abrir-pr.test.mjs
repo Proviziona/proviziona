@@ -58,6 +58,36 @@ test('atualiza o PR da branch sem voltar para rascunho', (t) => {
   assert.match(segunda.saida, /In review/);
 });
 
+test('ignora o PR de um fork com o mesmo nome de branch', (t) => {
+  const ambiente = comDocumentacao(t);
+  const fork = {
+    number: 800,
+    url: 'https://github.com/Proviziona/proviziona/pull/800',
+    state: 'OPEN',
+    headRefName: 'feat/teste',
+    isCrossRepository: true,
+    title: 'feat: vem de um fork',
+    body: 'Texto do fork',
+    isDraft: true,
+    labels: [],
+    assignees: [],
+    reviewers: [],
+    reviews: [],
+    pedidos: [],
+    milestone: null,
+  };
+  ambiente.gravarGithub({ issues: [ISSUE], prs: [fork] });
+
+  // Na segunda vez, o PR próprio já existe e é atualizado.
+  for (const vez of ['abre', 'atualiza']) {
+    const { status, saida } = ambiente.abrirPr();
+    assert.equal(status, 0, `${vez}: ${saida}`);
+    const [primeiro, ...proprios] = ambiente.prs();
+    assert.deepEqual(primeiro, fork, `${vez}: mudou o PR do fork`);
+    assert.deepEqual(proprios.map(({ title }) => title), ['feat: adiciona algo'], vez);
+  }
+});
+
 test('só pede a revisão do Felipe se ele não foi chamado nem já revisou', (t) => {
   const casos = {
     'já pedido': { reviewers: ['Felipe-Cavalca'] },
@@ -127,6 +157,19 @@ test('aceita o workflow que a ScriptPlayerAgent já enviou', (t) => {
   ambiente.commitar('.github/workflows/outro.yml');
   ambiente.git('push', '--quiet', 'origin', 'feat/teste');
   ambiente.commitar('docs/guia.md');
+
+  const { status, saida } = ambiente.abrirPr();
+  assert.equal(status, 0, saida);
+  assert.equal(ambiente.prs().length, 1);
+});
+
+test('aceita o workflow que veio da main por merge', (t) => {
+  const ambiente = comDocumentacao(t);
+  ambiente.git('switch', '--quiet', 'main');
+  ambiente.commitar('.github/workflows/outro.yml');
+  ambiente.git('push', '--quiet', 'origin', 'main');
+  ambiente.git('switch', '--quiet', 'feat/teste');
+  ambiente.git('merge', '--quiet', '--no-edit', 'main');
 
   const { status, saida } = ambiente.abrirPr();
   assert.equal(status, 0, saida);

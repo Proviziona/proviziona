@@ -33,7 +33,7 @@ const juntar = (atuais, novos) => [...new Set([...atuais, ...novos])].sort();
 const corpo = () => (ultimo('body-file') ? fs.readFileSync(ultimo('body-file') === '-' ? 0 : ultimo('body-file'), 'utf8') : ultimo('body'));
 const salvar = () => fs.writeFileSync(arquivo, JSON.stringify(estado, null, 2));
 const branchAtual = () => execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim();
-const abertos = (branch) => estado.prs.filter((pr) => pr.state === 'OPEN' && pr.headRefName === branch);
+const abertos = (branch) => estado.prs.filter((pr) => pr.state === 'OPEN' && pr.headRefName === branch && !pr.isCrossRepository);
 
 function mostrar(dados) {
   if (!ultimo('json')) return console.log(JSON.stringify(dados));
@@ -76,6 +76,7 @@ if (recurso === 'issue' && acao === 'view') {
     url: `https://github.com/Proviziona/proviziona/pull/${number}`,
     state: 'OPEN',
     headRefName,
+    isCrossRepository: false,
     baseRefName: ultimo('base') ?? 'main',
     title: ultimo('title'),
     body: corpo(),

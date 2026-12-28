@@ -105,6 +105,25 @@ test('uma falha não impede as outras verificações e mostra o trecho útil e o
   assert.match(readFileSync(log, 'utf8'), /saída 1 de 400[^]*erro-simulado/);
 });
 
+test('na CI, a falha mostra o log inteiro', (t) => {
+  const ambiente = criarAmbiente(t);
+  const { status, saida } = ambiente.verificar(['agentes'], { DOCKER_FALHAR: 'node --test', CI: 'true' });
+
+  assert.equal(status, 1);
+  assert.match(saida, /saída 1 de 400\b[^]*erro-simulado/);
+});
+
+test('imagem.sh roda antes de qualquer contêiner que possa alterá-lo', (t) => {
+  const ambiente = criarAmbiente(t);
+  assert.equal(ambiente.verificar(['servidor']).status, 0);
+  const execucoes = ambiente.execucoes();
+  const imagem = execucoes.findIndex(({ linha }) => /imagem\.sh/.test(linha));
+  const escrita = execucoes.findIndex(({ pastas = [] }) => pastas.some((pasta) => pasta.endsWith('/server')));
+
+  assert.ok(imagem >= 0 && escrita >= 0, 'faltou uma das etapas');
+  assert.ok(imagem < escrita, 'imagem.sh rodou depois de um contêiner que escreve em server');
+});
+
 test('Ctrl+C limpa tudo e libera a próxima execução', async (t) => {
   const ambiente = criarAmbiente(t);
   ambiente.commitar('apps/web/novo.ts');

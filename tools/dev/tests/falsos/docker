@@ -46,11 +46,11 @@ if (['run', 'create'].includes(args[0])) {
       fs.mkdirSync(join(origem, 'node_modules/pacote'), { recursive: true });
     }
   }
-  if (args[0] === 'create' || args.some((a) => ['-d', '--detach'].includes(a))) {
-    const nome = valores('--name')[0] ?? `sem-nome-${process.pid}`;
-    criar('conteiner', nome);
-    console.log(nome);
-  }
+  const [nome = `sem-nome-${process.pid}`] = valores('--name');
+  criar('conteiner', nome);
+  if (args[0] === 'create' || args.some((a) => ['-d', '--detach'].includes(a))) console.log(nome);
+  // Interrompido por um sinal, o contêiner fica: quem o criou precisa removê-lo.
+  else if (args.includes('--rm')) chamada.descartar = nome;
 }
 if (args[0] === 'volume' && args[1] === 'create') nomes(args.slice(-1)).forEach((nome) => criar('volume', nome));
 if (args[0] === 'volume' && args[1] === 'rm') remover('volume', nomes(args.slice(2)));
@@ -65,6 +65,7 @@ if (['run', 'exec', 'build'].includes(args[0])) {
     registrar({ sobreposta: linha });
   }
   const sair = (codigo) => {
+    if (chamada.descartar && codigo < 128) remover('conteiner', [chamada.descartar]);
     fs.rmSync(ativo, { recursive: true, force: true });
     process.exit(codigo);
   };
