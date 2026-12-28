@@ -7,7 +7,8 @@ import {
 } from '../domain/provisionamento';
 import CampoValorAlvo from './CampoValorAlvo.vue';
 
-const AVISO_COLAGEM = 'Valor alvo: o texto colado não é um valor válido.';
+const AVISO_COLAGEM =
+  'Valor alvo: o texto colado não é um valor válido. Exemplo: 1.500,00.';
 
 const props = defineProps<{
   service: ProvisionamentoService;
@@ -20,6 +21,7 @@ const valor = ref('');
 const dataAlvo = ref('');
 const mensagem = ref('');
 const campoNome = useTemplateRef('campoNome');
+const campoValor = useTemplateRef('campoValor');
 
 onMounted(() => {
   if (props.focarNome) campoNome.value?.focus();
@@ -41,6 +43,7 @@ function limparAvisoDeColagem(): void {
 }
 
 async function enviar(): Promise<void> {
+  campoValor.value?.encerrarComposicao();
   await limparMensagem();
 
   try {
@@ -80,6 +83,7 @@ async function enviar(): Promise<void> {
       </label>
       <div class="campos-linha">
         <CampoValorAlvo
+          ref="campoValor"
           v-model="valor"
           @edicao-aceita="limparAvisoDeColagem"
           @colagem-recusada="avisarColagemRecusada"

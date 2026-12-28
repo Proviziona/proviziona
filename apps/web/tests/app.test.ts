@@ -117,7 +117,9 @@ describe('interface do aplicativo', () => {
     await aguardarMicrotarefas();
 
     expect(repository.itens).toHaveLength(0);
-    expect(raiz.textContent).toContain('Informe um valor monetário válido.');
+    expect(raiz.textContent).toContain(
+      'Informe um valor monetário válido. Exemplo: 1.500,00.',
+    );
 
     preencher('input[name="valor"]', '1500,00');
     obter<HTMLFormElement>('#form-provisionamento').dispatchEvent(
@@ -171,7 +173,7 @@ describe('interface do aplicativo', () => {
     preencher('input[name="nome"]', 'IPVA');
     preencher('input[name="valor"]', 'abc');
     preencher('input[name="dataAlvo"]', '2027-01-15');
-    const erro = 'Informe um valor monetário válido.';
+    const erro = 'Informe um valor monetário válido. Exemplo: 1.500,00.';
     await enviar();
     expect(obter('#mensagem').textContent).toBe(erro);
 
@@ -219,6 +221,22 @@ describe('interface do aplicativo', () => {
     await montagem;
     await tocarNoBotaoInicial();
     expect(raiz.textContent).toContain(LISTA_VAZIA);
+  });
+
+  it.each([
+    { nome: 'IPVA', mensagem: 'Provisionamento criado neste dispositivo.' },
+    { nome: ' ', mensagem: 'Informe o nome do provisionamento.' },
+  ])('editar o valor mantém a mensagem "$mensagem"', async (caso) => {
+    await montarApp(raiz, service);
+    preencher('input[name="nome"]', caso.nome);
+    preencher('input[name="valor"]', '1500,00');
+    preencher('input[name="dataAlvo"]', '2027-01-15');
+    await enviar();
+
+    digitar(obter('input[name="valor"]'), '1');
+    await aguardarMicrotarefas();
+
+    expect(obter('#mensagem').textContent).toBe(caso.mensagem);
   });
 
   it('não mostra letras digitadas no valor alvo', async () => {

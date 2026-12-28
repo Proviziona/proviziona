@@ -64,7 +64,9 @@ export function converterValorParaCentavos(valor: string): number {
   const total = Number(reais.replaceAll('.', '') + centavos.padEnd(2, '0'));
 
   if (!partes || !Number.isSafeInteger(total)) {
-    throw new ErroDeValidacao('Informe um valor monetário válido.');
+    throw new ErroDeValidacao(
+      'Informe um valor monetário válido. Exemplo: 1.500,00.',
+    );
   }
 
   return total;

@@ -56,7 +56,9 @@ O campo aceita só números e mostra o valor formatado, sem o `R$`.
 - O valor gravado, em centavos, é o mostrado no campo. Um dígito ou um texto colado que faça o valor passar do maior inteiro seguro do JavaScript não altera o campo.
 - Colar um valor válido substitui todo o valor do campo e deixa o cursor no fim. Vale o mesmo para texto arrastado e para texto inserido de uma só vez, como a sugestão de alguns teclados de celular.
 - Um texto é inválido quando, sem o `R$` do início e os espaços, não é aceito por `converterValorParaCentavos`. Exemplos: `1.50.0`, `-5` e `abc 12`.
-- O aviso é "Valor alvo: o texto colado não é um valor válido.", na área de mensagens do formulário, sem mover o foco. Ele some na próxima edição aceita do campo ou no envio, e é anunciado de novo se outro texto for recusado.
+- O aviso é "Valor alvo: o texto colado não é um valor válido. Exemplo: 1.500,00.", na área de mensagens do formulário, sem mover o foco. Ele some na próxima edição aceita do campo ou no envio, e é anunciado de novo se outro texto for recusado.
+- Alguns teclados compõem o texto antes de confirmar. Nesse caso, a máscara é aplicada quando a composição termina ou no envio, e o valor gravado é sempre o que a máscara mostra. Uma composição cancelada não muda o valor. Se o texto composto for recusado, como uma letra sobre um trecho selecionado ou um valor grande demais, ele continua no campo, e o envio avisa em vez de gravar.
+- Não é possível arrastar um trecho de dentro do campo.
 - Desfazer com Ctrl+Z não funciona em todos os casos, por causa da máscara.
 - Backspace logo depois de um ponto ou vírgula apaga o dígito anterior; Delete logo antes apaga o dígito seguinte.
 - Digitar `0` mostra `0,00`. Apagar o último dígito diferente de zero, quando o resto é zero, deixa o campo vazio.
