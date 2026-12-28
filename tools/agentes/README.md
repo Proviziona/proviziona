@@ -21,6 +21,7 @@ Os apps cobrem somente o repositório `Proviziona/proviziona`. A `ScriptPlayerAg
 - O papel `manutenibilidade` avalia código repetido que vale reutilizar, abstração sem necessidade, responsabilidades misturadas, nomes confusos, dependência dispensável e código difícil de testar. Só sugere reutilizar quando fizer sentido. Erros e divergências com a documentação continuam com `revisao`.
 - Cada papel commita somente a própria etapa. Se uma revisão pedir mudança, quem corrige é o papel responsável pelo arquivo: `docs`, `testes` ou `dev`.
 - Se o código não corresponder à documentação, o fluxo volta à etapa 1.
+- Commits não levam `Co-Authored-By`. PRs, revisões e comentários não levam "Generated with Claude Code". O autor já aparece pelo app do papel.
 - Todo PR leva as labels corretas e o Felipe como revisor.
 - Toda issue e todo PR desenvolvidos pelos agentes têm a `ScriptPlayerAgent` como responsável (assignee).
 - Toda issue nasce com labels, milestone, Type, Priority e, quando houver, issue pai e bloqueios registrados em Relationships. O PR é ligado à issue em Development.
