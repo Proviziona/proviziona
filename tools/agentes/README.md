@@ -39,7 +39,7 @@ A regra vale para desenvolvimento, testes e análises. O objetivo é ter resulta
 - Os agentes ficam com as decisões e o uso das ferramentas: escolher o que fazer, preencher o que é específico da tarefa e avaliar o que exige julgamento.
 - Os testes são scripts. Um agente pode escrever um teste, mas o resultado vem da execução dele, não da leitura do código.
 
-Hoje a CI verifica formatação, lint, tipos, testes, build e acessibilidade com o axe. As próximas verificações e os scripts de desenvolvimento estão propostos na [#142](https://github.com/Proviziona/proviziona/issues/142), inclusive os que medem código duplicado, código sem uso, complexidade e dependências entre camadas.
+Os scripts de desenvolvimento ficam em [`tools/dev/`](../dev/README.md): `verificar.sh` roda as mesmas verificações da CI, e `abrir-pr.sh` abre o PR com labels, milestone, responsável, revisor e status da issue. As próximas verificações e os outros scripts estão propostos na [#142](https://github.com/Proviziona/proviziona/issues/142), inclusive os que medem código duplicado, código sem uso, complexidade e dependências entre camadas.
 
 ## Criar os apps
 
@@ -106,8 +106,7 @@ Exemplos, a partir da worktree da tarefa:
 ```bash
 tools/agentes/agente.sh docs git commit -m "docs: descreve o ciclo"
 tools/agentes/agente.sh docs git push origin feat/ciclo
-tools/agentes/agente.sh dev gh pr create --title "feat: adiciona ciclo" --body-file pr.md --label enhancement
-tools/agentes/agente.sh dev gh api repos/Proviziona/proviziona/pulls/NUMERO/requested_reviewers -f 'reviewers[]=Felipe-Cavalca'
+tools/agentes/agente.sh dev tools/dev/abrir-pr.sh ISSUE --titulo "feat: adiciona ciclo" --corpo pr.md
 tools/agentes/agente.sh acessibilidade gh pr review NUMERO --comment --body-file revisao.md
 ```
 
@@ -126,7 +125,7 @@ Quando o CLA Assistant for ativado, incluir na lista de dispensados `proviziona-
 ## Testes
 
 ```bash
-docker run --rm -v "$PWD/tools/agentes:/app:ro" -w /app node:22-bookworm-slim node --test 'tests/*.test.mjs'
+tools/dev/verificar.sh agentes
 ```
 
 O GitHub é simulado nos testes; nenhum app é criado.
