@@ -63,11 +63,14 @@ da_issue=$(jq -r '.labels[].name | select(
   IN("bug", "enhancement", "documentation", "security", "type: infrastructure", "type: test") or startswith("area: "))' <<<"$dados")
 [ -z "$da_issue" ] || mapfile -t -O "${#labels[@]}" labels <<<"$da_issue"
 
-pr=$(gh pr list --head "$branch" --state open --json url,isDraft --jq '.[0] // empty') || parar 'Não foi possível consultar os PRs da branch.'
-url='' rascunho=''
+pr=$(gh pr list --head "$branch" --state open --json url,isDraft,reviewRequests,reviews --jq '.[0] // empty') || parar 'Não foi possível consultar os PRs da branch.'
+url='' rascunho='' revisor=(--add-reviewer Felipe-Cavalca)
 if [ -n "$pr" ]; then
   url=$(jq -r .url <<<"$pr")
   rascunho=$(jq -r 'select(.isDraft) | 1' <<<"$pr")
+  # Pedir de novo notificaria quem já foi chamado ou já revisou.
+  chamados=$(jq -r '(.reviewRequests[], .reviews[].author) | .login' <<<"$pr")
+  if grep -qx Felipe-Cavalca <<<"$chamados"; then revisor=(); fi
 fi
 
 # O app dev não pode enviar workflows.
@@ -106,7 +109,7 @@ elif [[ -n $pronto && -n $rascunho ]]; then
   rascunho=''
 fi
 
-campos=(--title "$titulo" --body-file - --add-assignee ScriptPlayerAgent --add-reviewer Felipe-Cavalca)
+campos=(--title "$titulo" --body-file - --add-assignee ScriptPlayerAgent "${revisor[@]}")
 for label in "${labels[@]}"; do campos+=(--add-label "$label"); done
 [ -z "$milestone" ] || campos+=(--milestone "$milestone")
 gh pr edit "$url" "${campos[@]}" <<<"$corpo" >/dev/null || parar "O PR está aberto, mas faltou preencher os dados. Execute de novo: $url"
