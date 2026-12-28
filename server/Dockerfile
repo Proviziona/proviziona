@@ -1,11 +1,15 @@
 FROM composer:2 AS composer
 
-FROM php:8.4-cli-alpine AS runtime
+FROM php:8.6-cli-alpine AS runtime
 
 # O PostgreSQL e o banco do servidor, por isso vem ligado.
 ARG INSTALL_POSTGRESQL=1
 
 WORKDIR /app
+
+# A imagem oficial deixou de trazer a mbstring no PHP 8.6.
+RUN apk add --no-cache oniguruma-dev \
+    && docker-php-ext-install mbstring
 
 RUN if [ "$INSTALL_POSTGRESQL" = "1" ]; then \
         apk add --no-cache libpq-dev \
