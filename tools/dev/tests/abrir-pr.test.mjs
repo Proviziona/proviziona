@@ -58,6 +58,31 @@ test('atualiza o PR da branch sem voltar para rascunho', (t) => {
   assert.match(segunda.saida, /In review/);
 });
 
+test('só pede a revisão do Felipe se ele não foi chamado nem já revisou', (t) => {
+  const casos = {
+    'já pedido': { reviewers: ['Felipe-Cavalca'] },
+    'já revisou': { reviews: ['outra-pessoa', 'Felipe-Cavalca'] },
+    'só outros pedidos': { reviewers: ['Felipe-Cavalca-2'] },
+    'só outras revisões': { reviews: ['Felipe-Cavalca-2'] },
+  };
+  const pedidos = {};
+  for (const [nome, dados] of Object.entries(casos)) {
+    const ambiente = comDocumentacao(t);
+    assert.equal(ambiente.abrirPr().status, 0);
+    ambiente.gravarGithub({ issues: [ISSUE], prs: [{ ...ambiente.prs()[0], reviewers: [], reviews: [], pedidos: [], ...dados }] });
+    const { status, saida } = ambiente.abrirPr();
+
+    assert.equal(status, 0, `${nome}: ${saida}`);
+    pedidos[nome] = ambiente.prs()[0].pedidos;
+  }
+  assert.deepEqual(pedidos, {
+    'já pedido': [],
+    'já revisou': [],
+    'só outros pedidos': ['Felipe-Cavalca'],
+    'só outras revisões': ['Felipe-Cavalca'],
+  });
+});
+
 test('--refs liga a issue sem fechá-la', (t) => {
   const ambiente = comDocumentacao(t);
   const { status, saida } = ambiente.abrirPr({ opcoes: ['--refs'] });

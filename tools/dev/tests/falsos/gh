@@ -1,6 +1,7 @@
 #!/usr/local/bin/node
 // GitHub falso: o estado fica em $FALSO/github.json. Atende só a `issue view` e
 // a `pr list|view|create|edit|ready`; qualquer outro comando falha.
+// Cada PR guarda em `pedidos` todos os revisores pedidos, inclusive repetidos.
 // GH_FALHAR: expressão regular; a chamada que combina com ela falha.
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -47,6 +48,7 @@ const paraFora = (pr) => ({
   labels: pr.labels.map((name) => ({ name })),
   assignees: pr.assignees.map((login) => ({ login })),
   reviewRequests: pr.reviewers.map((login) => ({ login })),
+  reviews: pr.reviews.map((login) => ({ author: { login } })),
   milestone: pr.milestone && { title: pr.milestone },
 });
 function acharPr() {
@@ -81,6 +83,8 @@ if (recurso === 'issue' && acao === 'view') {
     labels: juntar([], lista('label')),
     assignees: juntar([], lista('assignee')),
     reviewers: juntar([], lista('reviewer')),
+    reviews: [],
+    pedidos: lista('reviewer'),
     milestone: ultimo('milestone') ?? null,
   };
   estado.prs.push(pr);
@@ -94,6 +98,7 @@ if (recurso === 'issue' && acao === 'view') {
   pr.labels = juntar(pr.labels, lista('add-label')).filter((l) => !lista('remove-label').includes(l));
   pr.assignees = juntar(pr.assignees, lista('add-assignee'));
   pr.reviewers = juntar(pr.reviewers, lista('add-reviewer'));
+  pr.pedidos.push(...lista('add-reviewer'));
   salvar();
   console.log(pr.url);
 } else if (recurso === 'pr' && acao === 'ready') {
