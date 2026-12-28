@@ -1,6 +1,6 @@
 FROM composer:2 AS composer
 
-FROM php:8.4-cli-alpine AS runtime
+FROM php:8.6-cli-alpine AS runtime
 
 # O PostgreSQL e o banco do servidor, por isso vem ligado.
 ARG INSTALL_POSTGRESQL=1
