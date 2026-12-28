@@ -1,0 +1,87 @@
+#!/usr/local/bin/node
+// Docker falso: registra as chamadas em $FALSO/docker.jsonl e guarda em
+// $FALSO/criados os volumes e contêineres que ainda não foram removidos.
+// DOCKER_FALHAR: expressão regular; a chamada que combina com ela falha.
+// DOCKER_GANCHO: comando executado durante o primeiro `run`.
+// DOCKER_ESPERAR: o `run` só termina ao receber um sinal.
+const { execSync } = require('node:child_process');
+const fs = require('node:fs');
+const { join } = require('node:path');
+
+const { FALSO, DOCKER_FALHAR, DOCKER_GANCHO, DOCKER_ESPERAR } = process.env;
+const args = process.argv.slice(2);
+const linha = args.join(' ');
+const registrar = (dados) => fs.appendFileSync(join(FALSO, 'docker.jsonl'), `${JSON.stringify(dados)}\n`);
+const criados = join(FALSO, 'criados');
+const criar = (tipo, nome) => fs.writeFileSync(join(criados, `${tipo}-${nome}`), '');
+const remover = (tipo, nomes) => nomes.forEach((nome) => fs.rmSync(join(criados, `${tipo}-${nome}`), { force: true }));
+const nomes = (lista) => lista.filter((a) => !a.startsWith('-'));
+const valores = (...opcoes) =>
+  args.flatMap((a, i) => {
+    if (opcoes.includes(a)) return [args[i + 1]];
+    const opcao = opcoes.find((o) => o.startsWith('--') && a.startsWith(`${o}=`));
+    return opcao ? [a.slice(opcao.length + 1)] : [];
+  });
+
+function montagens() {
+  const curtas = valores('-v', '--volume').map((v) => {
+    const [origem, , modo = ''] = v.split(':');
+    return { origem, leitura: modo.split(',').includes('ro') };
+  });
+  const longas = valores('--mount').map((v) => {
+    const campos = Object.fromEntries(v.split(',').map((c) => c.split('=')));
+    return { origem: campos.source ?? campos.src, leitura: 'readonly' in campos || 'ro' in campos };
+  });
+  return [...curtas, ...longas].filter(({ origem }) => origem);
+}
+
+const chamada = { args, linha };
+if (['run', 'create'].includes(args[0])) {
+  chamada.pastas = [];
+  for (const { origem, leitura } of montagens()) {
+    if (!origem.startsWith('/')) criar('volume', origem);
+    else if (!leitura && fs.statSync(origem).isDirectory()) {
+      chamada.pastas.push(origem);
+      // Imita a instalação de pacotes.
+      fs.mkdirSync(join(origem, 'node_modules/pacote'), { recursive: true });
+    }
+  }
+  if (args[0] === 'create' || args.some((a) => ['-d', '--detach'].includes(a))) {
+    const nome = valores('--name')[0] ?? `sem-nome-${process.pid}`;
+    criar('conteiner', nome);
+    console.log(nome);
+  }
+}
+if (args[0] === 'volume' && args[1] === 'create') nomes(args.slice(-1)).forEach((nome) => criar('volume', nome));
+if (args[0] === 'volume' && args[1] === 'rm') remover('volume', nomes(args.slice(2)));
+if (['rm', 'stop', 'kill'].includes(args[0])) remover('conteiner', nomes(args.slice(1)));
+registrar(chamada);
+
+if (['run', 'exec', 'build'].includes(args[0])) {
+  const ativo = join(FALSO, 'ativo');
+  try {
+    fs.mkdirSync(ativo);
+  } catch {
+    registrar({ sobreposta: linha });
+  }
+  const sair = (codigo) => {
+    fs.rmSync(ativo, { recursive: true, force: true });
+    process.exit(codigo);
+  };
+  process.on('SIGINT', () => sair(130)).on('SIGTERM', () => sair(143));
+
+  if (args.some((a) => ['-i', '--interactive'].includes(a))) fs.readFileSync(0);
+  const gancho = join(FALSO, 'gancho-executado');
+  if (args[0] === 'run' && DOCKER_GANCHO && !fs.existsSync(gancho)) {
+    fs.writeFileSync(gancho, '');
+    execSync(DOCKER_GANCHO, { stdio: 'ignore' });
+  }
+  if (args[0] === 'run' && DOCKER_ESPERAR) setInterval(() => {}, 1000);
+  else
+    setTimeout(() => {
+      if (!DOCKER_FALHAR || !new RegExp(DOCKER_FALHAR).test(linha)) sair(0);
+      for (let n = 1; n <= 400; n++) console.log(`saída ${n} de 400`);
+      console.error('erro-simulado');
+      sair(1);
+    }, 100);
+}
