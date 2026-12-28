@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { createPublicKey, createVerify, generateKeyPairSync } from 'node:crypto';
 import { chmodSync, existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -62,8 +62,8 @@ async function comServidor(opcoes, usar) {
 }
 const estadoDe = (html, papel) => html.match(new RegExp(`data-papel="${papel}"[^]*?state=([0-9a-f]+)`))[1];
 
-test('há seis papéis, com apps privados, sem webhook e com as permissões mínimas', () => {
-  assert.deepEqual(PAPEIS, ['docs', 'testes', 'dev', 'revisao', 'acessibilidade', 'seguranca']);
+test('há sete papéis, com apps privados, sem webhook e com as permissões mínimas', () => {
+  assert.deepEqual(PAPEIS, ['docs', 'testes', 'dev', 'revisao', 'acessibilidade', 'seguranca', 'manutenibilidade']);
   for (const papel of PAPEIS) {
     const m = lerManifesto(papel);
     assert.equal(m.name, `proviziona-${papel}`);
@@ -78,6 +78,27 @@ test('há seis papéis, com apps privados, sem webhook e com as permissões mín
     assert.ok(escritas.every((k) => ['contents', 'pull_requests'].includes(k)));
   }
   assert.throws(() => lerManifesto('../docs'), /Papel desconhecido/);
+});
+
+test('manutenibilidade tem as mesmas permissões de revisao', () => {
+  assert.deepEqual(lerManifesto('manutenibilidade').default_permissions, lerManifesto('revisao').default_permissions);
+});
+
+test('todo papel tem um nome de exibição próprio na página', async () => {
+  await comServidor({ dir: pasta(), porta: 8765, fetch: github().fetch }, async (abrir) => {
+    const { texto } = await abrir('/');
+    assert.doesNotMatch(texto, /undefined/);
+    const nomes = [...texto.matchAll(/<li data-papel="([^"]+)"><p><strong>([^<]+)<\/strong>/g)];
+    assert.deepEqual(nomes.map(([, papel]) => papel), PAPEIS);
+    assert.equal(new Set(nomes.map(([, , nome]) => nome)).size, PAPEIS.length);
+  });
+});
+
+test('agente.sh aceita os mesmos papéis de papeis.mjs', () => {
+  const script = new URL('../agente.sh', import.meta.url).pathname;
+  const { status, stderr } = spawnSync('bash', [script, 'inexistente', 'true'], { encoding: 'utf8' });
+  assert.equal(status, 2);
+  assert.deepEqual(stderr.trim().split('Use um destes: ')[1]?.split(' '), PAPEIS);
 });
 
 test('o JWT é assinado pela chave do app e expira em menos de dez minutos', () => {

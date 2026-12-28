@@ -14,9 +14,11 @@ Os apps cobrem somente o repositório `Proviziona/proviziona`. A `ScriptPlayerAg
 | 4 | `revisao` | `proviziona-revisao` | Comenta erros e divergências entre código e documentação |
 | 4 | `acessibilidade` | `proviziona-acessibilidade` | Comenta o que a verificação automática não avalia, quando há mudança de tela |
 | 4 | `seguranca` | `proviziona-seguranca` | Comenta riscos no código e nas dependências |
+| 4 | `manutenibilidade` | `proviziona-manutenibilidade` | Comenta o que dificulta manter o código, quando há mudança de código |
 | 5 | Felipe | — | Aprova e faz o merge |
 
-- As etapas seguem essa ordem; as três revisões da etapa 4 podem ocorrer ao mesmo tempo.
+- As etapas seguem essa ordem; as quatro revisões da etapa 4 podem ocorrer ao mesmo tempo.
+- O papel `manutenibilidade` avalia código repetido que vale reutilizar, abstração sem necessidade, responsabilidades misturadas, nomes confusos, dependência dispensável e código difícil de testar. Só sugere reutilizar quando fizer sentido. Erros e divergências com a documentação continuam com `revisao`.
 - Cada papel commita somente a própria etapa. Se uma revisão pedir mudança, quem corrige é o papel responsável pelo arquivo: `docs`, `testes` ou `dev`.
 - Se o código não corresponder à documentação, o fluxo volta à etapa 1.
 - Todo PR leva as labels corretas e o Felipe como revisor.
@@ -37,7 +39,7 @@ A regra vale para desenvolvimento, testes e análises. O objetivo é ter resulta
 - Os agentes ficam com as decisões e o uso das ferramentas: escolher o que fazer, preencher o que é específico da tarefa e avaliar o que exige julgamento.
 - Os testes são scripts. Um agente pode escrever um teste, mas o resultado vem da execução dele, não da leitura do código.
 
-Hoje a CI verifica formatação, lint, tipos, testes, build e acessibilidade com o axe. As próximas verificações e os scripts de desenvolvimento estão propostos na [#142](https://github.com/Proviziona/proviziona/issues/142).
+Hoje a CI verifica formatação, lint, tipos, testes, build e acessibilidade com o axe. As próximas verificações e os scripts de desenvolvimento estão propostos na [#142](https://github.com/Proviziona/proviziona/issues/142), inclusive os que medem código duplicado, código sem uso, complexidade e dependências entre camadas.
 
 ## Criar os apps
 
@@ -54,11 +56,15 @@ Hoje a CI verifica formatação, lint, tipos, testes, build e acessibilidade com
 4. O navegador volta à página local, e a chave privada é salva automaticamente.
 5. Clicar em **Instalar**, escolher a organização Proviziona, marcar **Only select repositories**, selecionar somente `proviziona` e confirmar.
 6. Voltar à página local e atualizá-la. O papel deve aparecer como **Pronto**.
-7. Repetir para os seis papéis e encerrar o script com `Ctrl+C`.
+7. Repetir para os sete papéis e encerrar o script com `Ctrl+C`.
 
 A página acusa um app instalado em repositórios a mais ou com permissões diferentes das do manifesto. O avatar de cada app pode ser alterado depois, nas configurações dele.
 
 A volta do GitHub para a página local precisa acontecer em até uma hora. Se a chave não for salva, recarregar a página de retorno.
+
+### Criar só o app que falta
+
+Quando surge um papel novo, usar o mesmo script, no mesmo computador em que estão as chaves dos outros apps. A página mostra os apps já configurados como **Pronto** e o novo com o botão **Criar app**. Seguir os passos 3 a 6 só para ele; as chaves e os apps existentes não mudam.
 
 ### Se a página local não funcionar
 
