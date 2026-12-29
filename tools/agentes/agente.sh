@@ -4,7 +4,7 @@
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/comum.sh"
 
-papeis='docs testes dev revisao acessibilidade seguranca'
+papeis='docs testes dev revisao acessibilidade seguranca manutenibilidade'
 if [ $# -lt 2 ]; then
   echo "Uso: $0 PAPEL COMANDO [ARGUMENTOS]. Papéis: $papeis" >&2
   exit 2

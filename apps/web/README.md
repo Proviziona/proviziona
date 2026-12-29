@@ -16,15 +16,21 @@ locais e todas as funções locais permanecem disponíveis integralmente.
 
 ## Desenvolvimento
 
-Todos os comandos devem ser executados em container:
+Para rodar as mesmas verificações da CI, na raiz do repositório:
+
+```sh
+tools/dev/verificar.sh app
+```
+
+São elas: formatação, lint, tipos, testes, build e acessibilidade. O script usa
+Docker e não escreve no repositório. Veja os [scripts de desenvolvimento](../../tools/dev/README.md).
+
+Os outros comandos do npm também devem ser executados em container. Para instalar
+as dependências:
 
 ```sh
 docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm ci
-docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run check
 ```
-
-`npm run check` executa, nesta ordem, verificação de formatação, lint,
-verificação de tipos, testes e build. Para na primeira falha.
 
 O projeto instala duas versões do TypeScript: `@typescript/native` é o TypeScript 7
 e fornece o comando `tsc`; `typescript` é a versão 6, usada pelo
@@ -56,7 +62,9 @@ O campo aceita só números e mostra o valor formatado, sem o `R$`.
 - O valor gravado, em centavos, é o mostrado no campo. Um dígito ou um texto colado que faça o valor passar do maior inteiro seguro do JavaScript não altera o campo.
 - Colar um valor válido substitui todo o valor do campo e deixa o cursor no fim. Vale o mesmo para texto arrastado e para texto inserido de uma só vez, como a sugestão de alguns teclados de celular.
 - Um texto é inválido quando, sem o `R$` do início e os espaços, não é aceito por `converterValorParaCentavos`. Exemplos: `1.50.0`, `-5` e `abc 12`.
-- O aviso é "Valor alvo: o texto colado não é um valor válido.", na área de mensagens do formulário, sem mover o foco. Ele some na próxima edição aceita do campo ou no envio, e é anunciado de novo se outro texto for recusado.
+- O aviso é "Valor alvo: o texto colado não é um valor válido. Exemplo: 1.500,00.", na área de mensagens do formulário, sem mover o foco. Ele some na próxima edição aceita do campo ou no envio, e é anunciado de novo se outro texto for recusado.
+- Alguns teclados compõem o texto antes de confirmar. Nesse caso, a máscara é aplicada quando a composição termina ou no envio, e o valor gravado é sempre o que a máscara mostra. Uma composição cancelada não muda o valor. Se o texto composto for recusado, como uma letra sobre um trecho selecionado ou um valor grande demais, ele continua no campo, e o envio avisa em vez de gravar.
+- Não é possível arrastar um trecho de dentro do campo.
 - Desfazer com Ctrl+Z não funciona em todos os casos, por causa da máscara.
 - Backspace logo depois de um ponto ou vírgula apaga o dígito anterior; Delete logo antes apaga o dígito seguinte.
 - Digitar `0` mostra `0,00`. Apagar o último dígito diferente de zero, quando o resto é zero, deixa o campo vazio.
@@ -70,11 +78,7 @@ O Prettier define o formato do código. Para formatar os arquivos, depois de `np
 docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run format
 ```
 
-Para só verificar, sem alterar nada:
-
-```sh
-docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run format:check
-```
+Para só verificar, sem alterar nada, use `tools/dev/verificar.sh app`.
 
 - A configuração fica em `.prettierrc.json` e as exclusões, em `.prettierignore`.
 - O EditorConfig cuida do básico em qualquer editor, o Prettier do formato e o ESLint da qualidade do código, sem regras de estilo.
@@ -94,15 +98,11 @@ Abra a raiz do repositório. O VS Code sugere as extensões do projeto: Prettier
 
 A CI abre o app em um navegador real e o verifica com o axe, segundo a WCAG 2.2, níveis A e AA. Qualquer violação reprova o check `Verificar app`.
 
-Para executar, depois de `npm ci`:
-
-```sh
-docker run --rm --ipc=host -v "${PWD}/apps/web:/app" -w /app mcr.microsoft.com/playwright:v1.66.1-noble npm run test:a11y
-```
+Para executar, use `tools/dev/verificar.sh app`.
 
 - Toda tela ou estado novo precisa de um caso em `a11y/`: vazio, com dados, sucesso, erro e tela estreita.
 - Uma exceção deve desativar somente a regra necessária, com a justificativa em comentário no próprio caso.
-- A versão da imagem deve ser igual à de `@playwright/test` no `package.json`.
+- A imagem do navegador usa a versão de `@playwright/test` do `package.json`.
 - A ferramenta encontra só parte dos problemas. Ordem do foco, uso com teclado, sentido dos textos e leitor de tela precisam de revisão à parte.
 
 ## Persistência

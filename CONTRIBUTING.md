@@ -10,7 +10,8 @@ O projeto ainda está em fase inicial. Para evitar trabalho duplicado, abra uma 
 2. Faça um fork e crie uma branch curta e focada.
 3. Implemente a mudança com testes quando aplicável.
 4. Atualize a documentação afetada.
-5. Abra um pull request explicando o problema, a solução e como validar.
+5. Rode [`tools/dev/verificar.sh`](tools/dev/README.md#verificar), que faz as mesmas verificações da CI. É preciso ter Docker, `flock` e `jq`.
+6. Abra um pull request explicando o problema, a solução e como validar.
 
 Commits no formato `tipo: descrição` são recomendados, por exemplo:
 

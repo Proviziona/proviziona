@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 
 export const ORG = 'Proviziona';
 export const REPO = 'proviziona';
-export const PAPEIS = ['docs', 'testes', 'dev', 'revisao', 'acessibilidade', 'seguranca'];
+export const PAPEIS = ['docs', 'testes', 'dev', 'revisao', 'acessibilidade', 'seguranca', 'manutenibilidade'];
 
 export function lerManifesto(papel) {
   if (!PAPEIS.includes(papel)) {

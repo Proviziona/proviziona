@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue';
+import { nextTick, ref, useTemplateRef } from 'vue';
 import type { ProvisionamentoService } from '../application/provisionamento-service';
 import {
   converterValorParaCentavos,
@@ -7,7 +7,8 @@ import {
 } from '../domain/provisionamento';
 import CampoValorAlvo from './CampoValorAlvo.vue';
 
-const AVISO_COLAGEM = 'Valor alvo: o texto colado não é um valor válido.';
+const AVISO_COLAGEM =
+  'Valor alvo: o texto colado não é um valor válido. Exemplo: 1.500,00.';
 
 const props = defineProps<{
   service: ProvisionamentoService;
@@ -18,6 +19,7 @@ const nome = ref('');
 const valor = ref('');
 const dataAlvo = ref('');
 const mensagem = ref('');
+const campoValor = useTemplateRef('campoValor');
 
 /** Limpa a mensagem na tela, para que a mesma seja anunciada de novo. */
 async function limparMensagem(): Promise<void> {
@@ -35,6 +37,7 @@ function limparAvisoDeColagem(): void {
 }
 
 async function enviar(): Promise<void> {
+  campoValor.value?.encerrarComposicao();
   await limparMensagem();
 
   try {
@@ -73,6 +76,7 @@ async function enviar(): Promise<void> {
       </label>
       <div class="campos-linha">
         <CampoValorAlvo
+          ref="campoValor"
           v-model="valor"
           @edicao-aceita="limparAvisoDeColagem"
           @colagem-recusada="avisarColagemRecusada"

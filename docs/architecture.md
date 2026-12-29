@@ -47,7 +47,7 @@ O servidor só participa quando o usuário ativa voluntariamente um recurso que 
 - **Aplicativo:** um único código web em TypeScript, com telas em Vue, usado no navegador e nas distribuições nativas.
 - **Desktop:** Tauri, empacotando esse mesmo código web para Windows e Linux.
 - **Celular:** Capacitor, começando pelo Android; o iOS fica para o futuro.
-- **Servidor:** PHP com o framework Elavora. A nuvem oficial e o self-host executam a mesma API.
+- **Servidor:** PHP com o framework Elavora. A nuvem oficial e o self-host executam a mesma API. Hoje existe só a fundação, que responde em `/health`; veja o [README do servidor](../server/README.md).
 - **Banco do servidor:** PostgreSQL, na nuvem oficial e no self-host.
 - **Banco do aplicativo:** SQLite local, somente no celular e no desktop.
 

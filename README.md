@@ -75,7 +75,7 @@ infra/self-host/    Infraestrutura para self-host
 docs/               Decisões, arquitetura e documentação
 ```
 
-As pastas ainda são pontos de partida e receberão os respectivos projetos nas primeiras etapas de desenvolvimento.
+O aplicativo e a fundação do servidor já têm código. `infra/self-host/` ainda é um ponto de partida.
 
 ## Contribuições
 

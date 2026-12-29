@@ -12,6 +12,7 @@ const NOMES = {
   revisao: 'Revisão de código',
   acessibilidade: 'Acessibilidade',
   seguranca: 'Segurança',
+  manutenibilidade: 'Manutenibilidade',
 };
 const escapar = (texto) =>
   String(texto).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
