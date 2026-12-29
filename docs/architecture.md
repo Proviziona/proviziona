@@ -135,8 +135,8 @@ Decisões de 26 e 27/12/2026, registradas na [#3](https://github.com/Proviziona/
 
 Registra aportes, retiradas, ajustes e consumo do valor provisionado. O saldo é derivado dessas movimentações, não armazenado como a única fonte histórica.
 
-- Tem ID gerado no cliente, ID do ciclo, tipo, valor em centavos, data, autoria local e data de registro.
-- Um lançamento pode ser editado para corrigir um erro. A versão anterior fica guardada, com o autor e o momento em que foi registrada, para auditoria.
+- Tem ID gerado no cliente, ID do ciclo, tipo, valor em centavos, data, autoria local e data de registro. A autoria é obrigatória.
+- Um lançamento pode ser editado para corrigir um erro. A versão anterior fica guardada, com o autor e o momento em que foi registrada, para auditoria. A data de registro passa a ser a da edição; a da criação é a da primeira versão guardada.
 - O ciclo de um lançamento não muda na edição.
 - Nenhuma criação ou edição pode deixar o saldo do ciclo negativo. Vale o saldo de todos os lançamentos do ciclo, sem conferir o saldo em cada data passada.
 
