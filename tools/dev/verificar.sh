@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Roda as verificações da CI. Uso: verificar.sh [--testes] [--tudo | app|servidor|agentes|dev ...]. Veja README.md.
+# Roda as verificações da CI. Uso: verificar.sh [--testes] [--tudo | segredos|app|servidor|agentes|dev ...]. Veja README.md.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/comum.sh"
 
-todas=(app servidor agentes dev)
+# Os segredos vêm antes: depois da instalação, a busca também leria os pacotes baixados.
+todas=(segredos app servidor agentes dev)
 uid=$(id -u)
 
 uso() { echo "Uso: $0 [--testes] [--tudo | ${todas[*]}]" >&2; exit 2; }
@@ -13,7 +14,7 @@ for argumento in "$@"; do
   case $argumento in
     --testes) testes=1 ;;
     --tudo) pedidas=("${todas[@]}") ;;
-    app | servidor | agentes | dev) pedidas+=("$argumento") ;;
+    segredos | app | servidor | agentes | dev) pedidas+=("$argumento") ;;
     *) uso ;;
   esac
 done
@@ -100,6 +101,10 @@ conter() { # REDE PASTA[:ro] OPCOES_E_COMANDO...
 }
 
 # Os downloads usam a rede do computador para não criar outra: isso derruba conexões do navegador.
+verificar_segredos() {
+  etapa segredos busca conter none .:/app:ro ghcr.io/gitleaks/gitleaks:v8.30.1 dir --no-banner --no-color --redact --verbose . || true
+}
+
 verificar_app() {
   local pasta=apps/web:/app node=node:22-bookworm-slim playwright
   playwright=$(jq --raw-output '.devDependencies["@playwright/test"]' "$copia/apps/web/package.json")
@@ -108,6 +113,8 @@ verificar_app() {
     etapa app testes conter none "$pasta" "$node" npm test || true
     return 0
   fi
+  etapa app vulnerabilidades conter host "$pasta" "$node" npm audit --audit-level=high || true
+  etapa app assinaturas conter host "$pasta" "$node" npm audit signatures || true
   etapa app check conter none "$pasta" "$node" npm run check || true
   etapa app acessibilidade conter none "$pasta" --ipc=host "mcr.microsoft.com/playwright:v$playwright-noble" npm run test:a11y || true
 }
@@ -123,6 +130,7 @@ verificar_servidor() {
     etapa servidor testes conter none "$pasta" "$imagem:servidor" composer test || true
     return 0
   fi
+  etapa servidor vulnerabilidades conter host "$pasta" "$imagem:servidor" composer audit --abandoned=report || true
   etapa servidor check conter none "$pasta" "$imagem:servidor" composer check || true
 }
 
@@ -140,7 +148,7 @@ for parte in "${todas[@]}"; do
 done
 [ "$falhas" -eq 0 ] || parar "$falhas verificação(ões) com falha."
 
-if [ ${#partes[@]} -eq 0 ]; then echo 'Nenhuma parte mudou em relação à origin/main.'; fi
+if [ ${#partes[@]} -eq 0 ]; then echo 'Nada mudou em relação à origin/main.'; fi
 
 # O abrir-pr.sh aproveita o resultado só se todas as partes que mudaram passaram em todas as etapas.
 [ -z "$testes" ] || exit 0
