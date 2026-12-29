@@ -90,6 +90,9 @@ function registrar(
   { tipo, valorCentavos, data }: DadosDaMovimentacao,
   { agora, autor }: MovimentacaoDependencias,
 ): VersaoDaMovimentacao {
+  if (!autor.trim()) {
+    throw new ErroDeValidacao('Informe o autor da movimentação.');
+  }
   return {
     tipo,
     valorCentavos,
