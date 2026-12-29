@@ -135,6 +135,20 @@ Decisões de 26 e 27/12/2026, registradas na [#3](https://github.com/Proviziona/
 
 Registra aportes, retiradas, ajustes e consumo do valor provisionado. O saldo é derivado dessas movimentações, não armazenado como a única fonte histórica.
 
+- Tem ID gerado no cliente, ID do ciclo, tipo, valor em centavos, data, autoria local e data de registro.
+- Um lançamento pode ser editado para corrigir um erro. A versão anterior fica guardada, com o autor e o momento em que foi registrada, para auditoria.
+- O ciclo de um lançamento não muda na edição.
+- Nenhuma criação ou edição pode deixar o saldo do ciclo negativo. Vale o saldo de todos os lançamentos do ciclo, sem conferir o saldo em cada data passada.
+
+| Tipo | Quando usar | Valor | Efeito no saldo |
+|---|---|---|---|
+| Aporte | Guardar dinheiro | Maior que zero | Soma |
+| Consumo | Pagar aquilo para que o dinheiro foi guardado | Maior que zero | Subtrai |
+| Retirada | Tirar o dinheiro para outra coisa | Maior que zero | Subtrai |
+| Ajuste | Acertar o saldo com o valor real | Positivo ou negativo, menos zero | Soma ou subtrai |
+
+Decisões de 27/12/2026, registradas na [#5](https://github.com/Proviziona/proviziona/issues/5).
+
 ## Diretrizes de sincronização
 
 - a sincronização deve ser opt-in e permanecer desativada por padrão;
@@ -148,7 +162,7 @@ Registra aportes, retiradas, ajustes e consumo do valor provisionado. O saldo é
 - repetir uma requisição não pode duplicar uma movimentação;
 - exclusões relevantes devem ser representadas por tombstones ou eventos equivalentes;
 - horários ajudam na ordenação, mas não podem ser a única regra de conflito;
-- alterações de movimentações devem preferir correções explícitas, preservando auditoria;
+- a edição de uma movimentação preserva as versões anteriores, para auditoria;
 - o protocolo deve ser versionado antes da primeira versão pública estável.
 
 ## Limites de confiança
