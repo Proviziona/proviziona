@@ -78,6 +78,16 @@ button:focus-visible {
   text-decoration: underline;
 }
 
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .tela {
   min-height: 100vh;
   padding: 40px clamp(16px, 5vw, 72px) 20px;
@@ -233,11 +243,11 @@ button:focus-visible {
   margin-top: 8px;
 }
 .mensagem {
-  min-height: 24px;
+  min-height: 1.6em;
   margin: 12px 0 0;
   color: #8a3c22;
   font-size: 0.9375rem;
-  line-height: 24px;
+  line-height: 1.6;
 }
 
 .inicial {
@@ -361,7 +371,6 @@ button:focus-visible {
   gap: 14px;
 }
 .inicial-titulo {
-  max-width: none;
   margin: 0;
   font-size: 2.25rem;
   font-weight: 800;
@@ -374,17 +383,9 @@ button:focus-visible {
   line-height: 1.5;
 }
 .inicial-botao {
-  justify-self: auto;
   min-height: 54px;
-  padding: 7px 19px;
-  /* Invisível, exceto em alto contraste, quando o sistema remove o fundo. */
-  border: 1px solid transparent;
   border-radius: 14px;
   font-size: 1.0625rem;
-}
-.inicial-botao:focus-visible {
-  outline: 3px solid #17211b;
-  outline-offset: 3px;
 }
 .inicial-nota {
   color: #5a665f;

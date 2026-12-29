@@ -39,7 +39,11 @@ defineEmits<{ comecar: [] }>();
             mês.
           </p>
         </div>
-        <button type="button" class="inicial-botao" @click="$emit('comecar')">
+        <button
+          type="button"
+          class="botao inicial-botao"
+          @click="$emit('comecar')"
+        >
           Começar
         </button>
         <p class="inicial-nota">

@@ -1,5 +1,6 @@
 import './style.css';
 import { ProvisionamentoService } from './application/provisionamento-service';
+import { ApresentacaoLocal } from './infra/apresentacao-local';
 import { IndexedDbProvisionamentoRepository } from './infra/indexed-db-provisionamento-repository';
 import { montarApp } from './ui/app';
 
@@ -12,4 +13,4 @@ if (!raiz) {
 const repository = new IndexedDbProvisionamentoRepository();
 const service = new ProvisionamentoService(repository);
 
-void montarApp(raiz, service);
+void montarApp(raiz, service, new ApresentacaoLocal());

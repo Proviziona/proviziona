@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProvisionamentoRepository } from '../src/application/provisionamento-repository';
 import { ProvisionamentoService } from '../src/application/provisionamento-service';
 import type { Provisionamento } from '../src/domain/provisionamento';
-import { montarApp } from '../src/ui/app';
+import { ApresentacaoLocal } from '../src/infra/apresentacao-local';
+import { montarApp as montar } from '../src/ui/app';
 
 class RepositoryEmMemoria implements ProvisionamentoRepository {
   itens: Provisionamento[] = [];
@@ -218,6 +219,49 @@ describe('interface do aplicativo', () => {
     expect(repository.itens).toMatchObject([{ valorAlvoCentavos: 150_000 }]);
   });
 
+  it('anuncia a criação do plano, mas não a volta sem criar', async () => {
+    await abrirCadastro();
+    await tocar(VOLTAR);
+    expect(obter('[aria-live]').textContent).toBe('');
+
+    await tocar(PRIMEIRO_PLANO);
+    preencherPlano();
+    await enviar();
+    expect(obter('[aria-live]').textContent).toBe('Plano criado.');
+
+    await tocar(NOVO_PLANO);
+    expect(obter('[aria-live]').textContent).toBe('');
+  });
+
+  it('não volta ao dashboard durante a gravação', async () => {
+    let concluir = (): void => {};
+    vi.spyOn(repository, 'salvar').mockReturnValue(
+      new Promise((resolve) => (concluir = resolve)),
+    );
+    await abrirCadastro();
+    preencherPlano();
+    await enviar();
+
+    await tocar(VOLTAR);
+    expect(titulo()).toBe('Novo plano');
+
+    concluir();
+    await aguardarMicrotarefas();
+    expect(titulo()).toBe('Dashboard');
+  });
+
+  it('lê os planos de novo ao voltar, e o aviso antigo some', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(repository, 'listar').mockRejectedValueOnce(new Error('falha'));
+    await montarApp(raiz, service);
+    await tocar(NOVO_PLANO);
+
+    await tocar(VOLTAR);
+
+    expect(raiz.querySelector('[role="alert"]')).toBeNull();
+    expect(raiz.textContent).toContain(SEM_PLANOS);
+  });
+
   it('envio repetido durante a gravação cria um plano só', async () => {
     let concluir = (): void => {};
     const salvar = vi
@@ -304,6 +348,13 @@ describe('interface do aplicativo', () => {
 
     expect(valor.value).toBe('0,15');
   });
+
+  function montarApp(
+    elemento: HTMLElement,
+    servico: ProvisionamentoService,
+  ): Promise<void> {
+    return montar(elemento, servico, new ApresentacaoLocal());
+  }
 
   async function abrirDashboard(): Promise<void> {
     await montarApp(raiz, service);
