@@ -16,15 +16,21 @@ locais e todas as funções locais permanecem disponíveis integralmente.
 
 ## Desenvolvimento
 
-Todos os comandos devem ser executados em container:
+Para rodar as mesmas verificações da CI, na raiz do repositório:
+
+```sh
+tools/dev/verificar.sh app
+```
+
+São elas: formatação, lint, tipos, testes, build e acessibilidade. O script usa
+Docker e não escreve no repositório. Veja os [scripts de desenvolvimento](../../tools/dev/README.md).
+
+Os outros comandos do npm também devem ser executados em container. Para instalar
+as dependências:
 
 ```sh
 docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm ci
-docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run check
 ```
-
-`npm run check` executa, nesta ordem, verificação de formatação, lint,
-verificação de tipos, testes e build. Para na primeira falha.
 
 O projeto instala duas versões do TypeScript: `@typescript/native` é o TypeScript 7
 e fornece o comando `tsc`; `typescript` é a versão 6, usada pelo
@@ -85,11 +91,7 @@ O Prettier define o formato do código. Para formatar os arquivos, depois de `np
 docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run format
 ```
 
-Para só verificar, sem alterar nada:
-
-```sh
-docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run format:check
-```
+Para só verificar, sem alterar nada, use `tools/dev/verificar.sh app`.
 
 - A configuração fica em `.prettierrc.json` e as exclusões, em `.prettierignore`.
 - O EditorConfig cuida do básico em qualquer editor, o Prettier do formato e o ESLint da qualidade do código, sem regras de estilo.
@@ -109,15 +111,11 @@ Abra a raiz do repositório. O VS Code sugere as extensões do projeto: Prettier
 
 A CI abre o app em um navegador real e o verifica com o axe, segundo a WCAG 2.2, níveis A e AA. Qualquer violação reprova o check `Verificar app`.
 
-Para executar, depois de `npm ci`:
-
-```sh
-docker run --rm --ipc=host -v "${PWD}/apps/web:/app" -w /app mcr.microsoft.com/playwright:v1.66.1-noble npm run test:a11y
-```
+Para executar, use `tools/dev/verificar.sh app`.
 
 - Toda tela ou estado novo precisa de um caso em `a11y/`: vazio, com dados, sucesso, erro e tela estreita.
 - Uma exceção deve desativar somente a regra necessária, com a justificativa em comentário no próprio caso.
-- A versão da imagem deve ser igual à de `@playwright/test` no `package.json`.
+- A imagem do navegador usa a versão de `@playwright/test` do `package.json`.
 - A ferramenta encontra só parte dos problemas. Ordem do foco, uso com teclado, sentido dos textos e leitor de tela precisam de revisão à parte.
 
 ## Persistência

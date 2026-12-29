@@ -45,15 +45,14 @@ O arquivo `core/compose/postgresql.yml` define as variáveis `DB_*` do banco de 
 Na raiz do repositório:
 
 ```bash
-docker build --target dependencies --tag proviziona-servidor server
-docker run --rm --user "$(id -u):$(id -g)" -e COMPOSER_HOME=/tmp/composer -v "$PWD/server:/app" proviziona-servidor \
-  sh -c 'composer install && composer check'
-server/tests/imagem.sh
+tools/dev/verificar.sh servidor
 ```
 
+O script usa Docker e não escreve no repositório. Veja os [scripts de desenvolvimento](../tools/dev/README.md). Ele executa `composer check` e `server/tests/imagem.sh`:
+
 - `composer check` executa lint, testes e análise com o PHPStan, no mesmo PHP da imagem da API.
-- `imagem.sh` confere a imagem e as portas do Compose: `/health` sem banco, API sem root, extensão PostgreSQL, falha ao iniciar e portas só em `127.0.0.1`. Precisa de `jq`.
-- Na CI, o job `Verificar servidor` de [`ci.yml`](../.github/workflows/ci.yml) executa as mesmas verificações em todo PR.
+- `imagem.sh` confere a imagem e as portas do Compose: `/health` sem banco, API sem root, extensão PostgreSQL, falha ao iniciar e portas só em `127.0.0.1`.
+- Na CI, o job `Verificar servidor` de [`ci.yml`](../.github/workflows/ci.yml) usa o mesmo script em todo PR.
 
 ## Desenvolver
 
