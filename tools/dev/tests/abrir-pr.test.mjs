@@ -276,3 +276,15 @@ test('uso errado sai com 2', (t) => {
   }
   conferirNadaFeito(ambiente, 'uso errado');
 });
+
+test('--base abre o PR sobre outra branch, e sem a opção a base não muda', (t) => {
+  const ambiente = comDocumentacao(t);
+  ambiente.git('push', '--quiet', 'origin', 'main:refs/heads/feat/anterior');
+
+  assert.equal(ambiente.abrirPr({ opcoes: ['--base', 'feat/anterior'] }).status, 0);
+  assert.equal(ambiente.prs()[0].baseRefName, 'feat/anterior');
+  assert.equal(ambiente.abrirPr().status, 0);
+  assert.equal(ambiente.prs()[0].baseRefName, 'feat/anterior');
+  assert.equal(ambiente.abrirPr({ opcoes: ['--base', 'main'] }).status, 0);
+  assert.equal(ambiente.prs()[0].baseRefName, 'main');
+});
