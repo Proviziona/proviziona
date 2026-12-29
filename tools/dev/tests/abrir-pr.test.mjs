@@ -288,3 +288,11 @@ test('--base abre o PR sobre outra branch, e sem a opção a base não muda', (t
   assert.equal(ambiente.abrirPr({ opcoes: ['--base', 'main'] }).status, 0);
   assert.equal(ambiente.prs()[0].baseRefName, 'main');
 });
+
+test('recusa uma base que não está no GitHub, antes de verificar ou enviar', (t) => {
+  const ambiente = comDocumentacao(t);
+  const { status, saida } = ambiente.abrirPr({ opcoes: ['--base', 'nada', '--simular'] });
+
+  assert.equal(status, 1, saida);
+  assert.match(saida, /base nada/);
+});

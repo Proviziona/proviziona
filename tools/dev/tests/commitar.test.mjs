@@ -55,11 +55,16 @@ test('na etapa de testes, só commita se eles falharem', (t) => {
   assert.match(passaram.saida, /--passam/);
   const semInstalar = commitar(ambiente, 'testes', { extra: { DOCKER_FALHAR: 'npm ci' } });
   assert.equal(semInstalar.status, 1, semInstalar.saida);
+  // 125 é o código do docker run quando o próprio Docker falha.
+  const semDocker = commitar(ambiente, 'testes', { extra: { ...TESTES_FALHAM, DOCKER_CODIGO: '125' } });
+  assert.equal(semDocker.status, 1, semDocker.saida);
+  assert.match(semDocker.saida, /não chegaram ao fim/);
   assert.equal(total(ambiente), antes);
 
   const falharam = commitar(ambiente, 'testes', { extra: TESTES_FALHAM });
   assert.equal(falharam.status, 0, falharam.saida);
   assert.equal(total(ambiente), antes + 1);
+  assert.ok(ambiente.execucoes().every(({ comToken }) => !comToken), 'os testes receberam o token');
 });
 
 test('--passam exige que os testes passem', (t) => {
@@ -83,14 +88,15 @@ test('com testes só de a11y, avisa que não conferiu', (t) => {
 
 test('recusa sem commitar', (t) => {
   const casos = {
-    'sem papel': { papel: 'dev', extra: { GIT_AUTHOR_NAME: 'Felipe' } },
-    'papel que não commita': { papel: 'dev', extra: { GIT_AUTHOR_NAME: 'proviziona-revisao[bot]' } },
-    'tipo de outro papel': { papel: 'dev', args: ['142', 'docs: descreve algo'] },
-    'título fora do formato': { papel: 'dev', args: ['142', 'adiciona algo'] },
-    'nada do papel': { papel: 'docs' },
-    'branch main': { papel: 'dev', preparar: (a) => a.git('switch', '--quiet', 'main') },
+    'sem papel': { motivo: /agente\.sh/, papel: 'dev', extra: { GIT_AUTHOR_NAME: 'Felipe' } },
+    'papel que não commita': { motivo: /agente\.sh/, papel: 'dev', extra: { GIT_AUTHOR_NAME: 'proviziona-revisao[bot]' } },
+    'tipo de outro papel': { motivo: /título/, papel: 'dev', args: ['142', 'docs: descreve algo'] },
+    'título fora do formato': { motivo: /título/, papel: 'dev', args: ['142', 'adiciona algo'] },
+    'nada do papel': { motivo: /nenhum arquivo/, papel: 'docs' },
+    'repositório solto na pasta': { motivo: /solto/, papel: 'dev', preparar: (a) => a.git('init', '--quiet', 'solto') },
+    'branch main': { motivo: /main/, papel: 'dev', preparar: (a) => a.git('switch', '--quiet', 'main') },
   };
-  for (const [nome, { papel, preparar, ...entrada }] of Object.entries(casos)) {
+  for (const [nome, { motivo, papel, preparar, ...entrada }] of Object.entries(casos)) {
     const ambiente = criarAmbiente(t);
     preparar?.(ambiente);
     ambiente.escrever('apps/web/src/tela.ts', 'Novo\n');
@@ -98,6 +104,7 @@ test('recusa sem commitar', (t) => {
     const { status, saida } = commitar(ambiente, papel, entrada);
 
     assert.equal(status, 1, `${nome}: ${saida}`);
+    assert.match(saida, motivo, nome);
     assert.equal(total(ambiente), antes, nome);
   }
 });

@@ -40,22 +40,24 @@ test('--base parte de outra branch, e PROVIZIONA_WORKTREES muda a pasta', (t) =>
 
 test('recusa sem criar nada nem mudar a issue', (t) => {
   const casos = {
-    'issue fechada': { github: { issues: [{ ...ISSUE, state: 'CLOSED' }], prs: [] } },
-    'issue inexistente': { args: ['7', 'feat/algo-novo'] },
-    'branch sem tipo': { args: ['142', 'algo-novo'] },
-    'nome com barra a mais': { args: ['142', 'feat/../fora'] },
-    'base inexistente': { args: ['142', 'feat/algo-novo', '--base', 'nada'] },
-    'branch local': { preparar: (a) => a.git('branch', 'feat/algo-novo') },
-    'branch no GitHub': { preparar: (a) => a.git('push', '--quiet', 'origin', 'main:refs/heads/feat/algo-novo') },
-    'pasta existente': { preparar: (a) => mkdirSync(join(a.base, 'worktrees/algo-novo'), { recursive: true }) },
+    'issue fechada': { motivo: /aberta/, github: { issues: [{ ...ISSUE, state: 'CLOSED' }], prs: [] } },
+    'issue inexistente': { motivo: /#7/, args: ['7', 'feat/algo-novo'] },
+    'branch sem tipo': { motivo: /formato/, args: ['142', 'algo-novo'] },
+    'nome com barra a mais': { motivo: /formato/, args: ['142', 'feat/../fora'] },
+    'pasta relativa': { motivo: /PROVIZIONA_WORKTREES/, extra: { PROVIZIONA_WORKTREES: 'aqui' } },
+    'base inexistente': { motivo: /base nada/, args: ['142', 'feat/algo-novo', '--base', 'nada'] },
+    'branch local': { motivo: /existe aqui/, preparar: (a) => a.git('branch', 'feat/algo-novo') },
+    'branch no GitHub': { motivo: /existe no GitHub/, preparar: (a) => a.git('push', '--quiet', 'origin', 'main:refs/heads/feat/algo-novo') },
+    'pasta existente': { motivo: /já existe/, preparar: (a) => mkdirSync(join(a.base, 'worktrees/algo-novo'), { recursive: true }) },
   };
-  for (const [nome, { args, github, preparar }] of Object.entries(casos)) {
+  for (const [nome, { motivo, args, extra, github, preparar }] of Object.entries(casos)) {
     const ambiente = criarAmbiente(t);
     if (github) ambiente.gravarGithub(github);
     preparar?.(ambiente);
-    const { status, saida } = nova(ambiente, args);
+    const { status, saida } = nova(ambiente, args, extra);
 
     assert.equal(status, 1, `${nome}: ${saida}`);
+    assert.match(saida, motivo, nome);
     assert.equal(ambiente.git('worktree', 'list').split('\n').length, 1, nome);
     assert.equal(ambiente.issue().status, undefined, nome);
   }
