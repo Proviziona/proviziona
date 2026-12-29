@@ -73,6 +73,17 @@ Aparece só no primeiro uso: quando não há nenhum plano e a pessoa ainda não 
 - Quem reabre o app depois disso vai direto para o dashboard, mesmo sem planos. Se o navegador não permitir o registro, a tela inicial volta a aparecer enquanto não houver planos.
 - Recuperar um backup ainda não é possível por aqui. A opção entra depois, com a [#16](https://github.com/Proviziona/proviziona/issues/16) e a [#101](https://github.com/Proviziona/proviziona/issues/101).
 
+#### Animação da troca
+
+Ao tocar em "Começar", a tela inicial desliza 64px para a esquerda e some, e o dashboard entra 64px pela direita. O movimento dura 0,28s e a opacidade, 0,2s.
+
+- Com a opção de reduzir movimento ligada no sistema, a troca é imediata.
+- O foco vai para o título do dashboard logo no toque, sem esperar a animação.
+- Durante a animação, a tela que sai não recebe foco nem é lida por leitores de tela. No fim, ela é removida.
+- A troca não cria rolagem lateral.
+- Só essa troca é animada. Abrir o app e ir do dashboard ao novo plano, ou voltar, é imediato.
+- Toda tela abre no topo da página.
+
 ### Dashboard
 
 É a tela principal. Um plano é um provisionamento; as telas usam a palavra "plano".
