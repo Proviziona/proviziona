@@ -69,6 +69,19 @@ describe('criar movimentação', () => {
     ).toBeTruthy();
   });
 
+  it('exige o autor ao criar e ao editar', () => {
+    const semAutor = dependencias('02', ' ');
+    const atual = criar();
+    const dados = { ...entrada(), valorCentavos: 1 };
+
+    for (const registrar of [
+      () => criarMovimentacao(entrada(), [], semAutor),
+      () => editarMovimentacao(atual, dados, [atual], semAutor),
+    ]) {
+      expect(registrar).toThrow('Informe o autor da movimentação.');
+    }
+  });
+
   it('não conta lançamentos de outro ciclo no saldo', () => {
     const outro = criar({ cicloId: 'ciclo-2' });
     expect(() => criar({ tipo: 'consumo', valorCentavos: 1 }, [outro])).toThrow(
