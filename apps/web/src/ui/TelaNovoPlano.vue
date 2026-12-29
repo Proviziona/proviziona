@@ -41,6 +41,11 @@ function limparAvisoDeColagem(): void {
 
 let enviando = false;
 
+// Sair durante a gravação esconderia o resultado dela.
+function voltar(): void {
+  if (!enviando) emit('voltar');
+}
+
 async function enviar(): Promise<void> {
   // Tocar duas vezes no botão não pode criar dois planos.
   if (enviando) return;
@@ -69,11 +74,15 @@ async function enviar(): Promise<void> {
   <main class="tela">
     <div class="novo-plano">
       <p class="marca">Proviziona</p>
-      <h1 class="tela-titulo">Novo plano</h1>
+      <h1 id="novo-plano-titulo" class="tela-titulo">Novo plano</h1>
       <p class="novo-plano-texto">
         Escolha uma conta que você já sabe que vai chegar.
       </p>
-      <form id="form-provisionamento" @submit.prevent="enviar">
+      <form
+        id="form-provisionamento"
+        aria-labelledby="novo-plano-titulo"
+        @submit.prevent="enviar"
+      >
         <div class="novo-plano-campos">
           <label>
             Nome
@@ -100,11 +109,7 @@ async function enviar(): Promise<void> {
         <p id="mensagem" class="mensagem" role="status">{{ mensagem }}</p>
         <div class="novo-plano-acoes">
           <button type="submit" class="botao">Criar plano</button>
-          <button
-            type="button"
-            class="botao botao-discreto"
-            @click="$emit('voltar')"
-          >
+          <button type="button" class="botao botao-discreto" @click="voltar">
             Voltar ao dashboard
           </button>
         </div>
