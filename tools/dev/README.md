@@ -18,7 +18,7 @@ tools/dev/nova-tarefa.sh 162 fix/leitura --base feat/ciclos  # parte de um PR ai
 ```
 
 - A branch tem o formato `tipo/nome-curto`, com os mesmos tipos do título de PR.
-- A worktree parte da versão da base que está no GitHub, sem alterar a pasta principal. Ela fica em `PROVIZIONA_WORKTREES` ou, sem essa variável, em `worktrees`, ao lado da pasta principal.
+- A worktree parte da versão da base que está no GitHub, sem alterar a pasta principal. Ela fica em `PROVIZIONA_WORKTREES` (caminho completo) ou, sem essa variável, em `worktrees`, ao lado da pasta principal.
 - Recusa issue fechada, branch que já existe, aqui ou no GitHub, e pasta que já existe.
 - Se só o GitHub falhar no fim, a worktree fica pronta, e o script avisa o que faltou.
 
@@ -40,7 +40,7 @@ tools/agentes/agente.sh dev tools/dev/commitar.sh 142 "feat: adiciona o ciclo"
 
 - Entram só os arquivos do papel. Os outros ficam como estão, e o script os lista. Se nenhum for do papel, recusa.
 - A mensagem termina com `Refs #N`.
-- Na etapa `testes`, roda os testes antes e só faz o commit se eles falharem, porque o código ainda não existe. Para testes que devem passar, como os de um comportamento que já existe, usar `--passam`: o script exige que passem.
+- Na etapa `testes`, roda os testes antes e só faz o commit se eles falharem, porque o código ainda não existe. Para testes que devem passar, como os de um comportamento que já existe, usar `--passam`: o script exige que passem. Se uns devem falhar e outros passar, fazer dois commits. Se os testes não chegarem ao fim, por exemplo com o Docker parado, recusa.
 - Os testes em `a11y` rodam só no `verificar.sh`. Quando só eles mudam, o script avisa que não os conferiu.
 
 ## verificar
@@ -99,7 +99,7 @@ O arquivo do `--corpo` fica fora da pasta do projeto. Dentro dela, ele conta com
 - corpo sem uma das seções do [modelo de PR](../../.github/PULL_REQUEST_TEMPLATE.md) ou com seção vazia;
 - corpo com `Generated with` ou `Co-Authored-By`;
 - corpo com `Closes #N` da mesma issue junto com `--refs`;
-- issue fechada ou inexistente;
+- issue fechada ou inexistente, ou base que não está no GitHub;
 - branch com mudança em `.github/workflows` ainda não enviada. O app `dev` não tem essa permissão: a `ScriptPlayerAgent` envia a branch antes. Um merge da `main` não é recusado se a pasta ficar igual à da `origin/main`.
 
 Itens desmarcados no checklist e `Closes` de outra issue são aceitos.
