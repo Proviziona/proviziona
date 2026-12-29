@@ -38,6 +38,7 @@ A regra vale para desenvolvimento, testes e análises. O objetivo é ter resulta
 
 - O que um script consegue fazer ou verificar fica com o script; as verificações rodam de preferência na CI.
 - Os agentes ficam com as decisões e o uso das ferramentas: escolher o que fazer, preencher o que é específico da tarefa e avaliar o que exige julgamento.
+- A CI verifica vulnerabilidades e assinaturas dos pacotes e procura segredos. O papel `seguranca` não repete isso: avalia se a mudança cria um risco novo.
 - Os testes são scripts. Um agente pode escrever um teste, mas o resultado vem da execução dele, não da leitura do código.
 
 Os scripts de desenvolvimento ficam em [`tools/dev/`](../dev/README.md): `nova-tarefa.sh` cria a branch e a worktree de uma issue, `commitar.sh` faz o commit de cada papel, `verificar.sh` roda as mesmas verificações da CI, e `abrir-pr.sh` abre o PR com labels, milestone, responsável e revisor e avisa o status que falta pôr na issue. As próximas verificações e os outros scripts estão propostos na [#142](https://github.com/Proviziona/proviziona/issues/142), inclusive os que medem código duplicado, código sem uso, complexidade e dependências entre camadas.

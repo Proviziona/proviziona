@@ -56,17 +56,20 @@ tools/dev/verificar.sh --testes app # só a instalação e os testes, sem regist
 
 | Parte | Pasta | Verificações |
 |---|---|---|
-| `app` | `apps/web` | Formatação, lint, tipos, testes, build e acessibilidade |
-| `servidor` | `server` | [`imagem.sh`](../../server/tests/imagem.sh), lint, testes e análise |
+| `segredos` | Todas | Busca de senhas, tokens e chaves com o [gitleaks](https://github.com/gitleaks/gitleaks) |
+| `app` | `apps/web` | Vulnerabilidades e assinaturas dos pacotes, formatação, lint, tipos, testes, build e acessibilidade |
+| `servidor` | `server` | [`imagem.sh`](../../server/tests/imagem.sh), vulnerabilidades dos pacotes, lint, testes e análise |
 | `agentes` | `tools/agentes` | Testes |
 | `dev` | `tools/dev` | Testes |
 
-- **Partes que mudaram:** compara com a `origin/main` já baixada e conta o que ainda não foi commitado. Mudança em `tools/dev` ou em `.github/workflows/ci.yml` conta como todas as partes; outros arquivos fora das pastas da tabela não contam. Se nenhuma parte mudou, avisa e sai com `0`.
+- **Partes que mudaram:** compara com a `origin/main` já baixada e conta o que ainda não foi commitado. Mudança em `tools/dev` ou em `.github/workflows/ci.yml` conta como todas as partes; outros arquivos fora das pastas da tabela contam só para `segredos`. Se nada mudou, avisa e sai com `0`.
 - **Saída:** uma linha por etapa, com o resultado e o tempo. A falha mostra só o trecho útil e o caminho do log completo. Na CI, mostra o log completo.
 - **Falhas:** uma falha não impede as outras etapas, mas cada etapa, como o `check`, para no primeiro erro. Se a instalação falhar, as etapas que dependem dela não rodam.
 - **Repositório:** nada é escrito nele. `node_modules`, `dist` e `vendor` ficam em área temporária, apagada no fim, inclusive com `Ctrl+C`.
 - **Computador:** uma execução por vez para cada usuário; a próxima espera a vez, inclusive durante o `imagem.sh`. A trava é o arquivo `${XDG_RUNTIME_DIR:-/tmp}/proviziona-verificar-UID.lock`, em que `UID` é o número do usuário. A prioridade é baixa e o limite é de 3 CPUs; para mudar, definir `VERIFICAR_CPUS`. O limite vale para os contêineres das verificações, não para a construção de imagens nem para o `imagem.sh`. Na CI, não há limite.
-- **Rede:** só para baixar imagens e pacotes. As verificações rodam sem rede.
+- **Rede:** só para baixar imagens e pacotes e para consultar as vulnerabilidades e assinaturas deles. As outras verificações rodam sem rede.
+- **Vulnerabilidades:** no app, reprova as de gravidade alta ou crítica; no servidor, todas. Uma vulnerabilidade publicada hoje pode reprovar um PR que não mexeu em pacotes: atualizar o pacote em um PR próprio.
+- **Segredos:** a busca é no conteúdo atual dos arquivos, não nos commits antigos. O valor encontrado não aparece na saída. Um segredo que já foi enviado precisa ser trocado, mesmo depois de apagado. Um alarme falso é liberado com a impressão digital (`Fingerprint`) dele em `.gitleaksignore`, na raiz.
 
 Quando todas as partes que mudaram passam, o script registra, fora do repositório, o conteúdo verificado. O `abrir-pr.sh` usa esse registro.
 
