@@ -28,6 +28,30 @@ async function criarPlano(
   await botao(page, 'Criar plano').click();
 }
 
+/** Grava direto no banco do app, como um backup alterado deixaria. */
+async function gravarPlanoSemCiclo(page: Page, nome: string): Promise<void> {
+  await page.evaluate(
+    (nome) =>
+      new Promise<void>((resolve, reject) => {
+        const requisicao = indexedDB.open('proviziona-local');
+        requisicao.onerror = () => reject(requisicao.error);
+        requisicao.onsuccess = () => {
+          const banco = requisicao.result;
+          const transacao = banco.transaction('provisionamentos', 'readwrite');
+          transacao
+            .objectStore('provisionamentos')
+            .put({ id: '1', nome, criadoEm: '2026-08-01T12:00:00.000Z' });
+          transacao.onerror = () => reject(transacao.error);
+          transacao.oncomplete = () => {
+            banco.close();
+            resolve();
+          };
+        };
+      }),
+    nome,
+  );
+}
+
 function botao(page: Page, name: string): Locator {
   return page.getByRole('button', { name, exact: true });
 }
@@ -95,6 +119,14 @@ for (const { nome, width, height } of TAMANHOS) {
       await botao(page, 'Novo plano').click();
       await criarPlano(page, 'x'.repeat(80), '2027-01-12');
       await expect(page.getByRole('listitem')).toHaveCount(2);
+      expect(await violacoes(page)).toEqual([]);
+      await conferirLayout(page);
+    });
+
+    test('aviso de plano incompleto, com nome longo', async ({ page }) => {
+      await gravarPlanoSemCiclo(page, 'x'.repeat(80));
+      await page.reload();
+      await expect(page.getByText('Nada foi apagado.')).toBeVisible();
       expect(await violacoes(page)).toEqual([]);
       await conferirLayout(page);
     });

@@ -60,6 +60,7 @@ describe('resumo dos planos', () => {
   it.each([
     { problema: 'sem data', dados: { dataAlvo: undefined } },
     { problema: 'com data que não existe', dados: { dataAlvo: '2027-02-30' } },
+    { problema: 'com data em lista', dados: { dataAlvo: ['2027-01-12'] } },
     { problema: 'sem valor', dados: { valorAlvoCentavos: undefined } },
     { problema: 'com valor negativo', dados: { valorAlvoCentavos: -1 } },
     { problema: 'com valor em texto', dados: { valorAlvoCentavos: '100' } },
@@ -73,6 +74,26 @@ describe('resumo dos planos', () => {
     expect(resumo.proxima?.id).toBe('1');
     expect(resumo.totalCentavos).toBe(100);
     expect(resumo.incompletos).toEqual(['Plano 2']);
+  });
+
+  it('mantém na lista o ciclo completo de um plano que também tem um incompleto', () => {
+    const misto = plano('1', '2027-01-15');
+    misto.ciclos.push({ ...misto.ciclos[0]!, id: '2', dataAlvo: '' });
+
+    const { planos, incompletos } = resumirPlanos([misto], HOJE);
+
+    expect(planos.map(({ id }) => id)).toEqual(['1']);
+    expect(incompletos).toEqual(['Plano 1']);
+  });
+
+  it.each([undefined, ' '])('identifica um plano com o nome %j', (nome) => {
+    const semNome = [plano('1', '2027-01-15'), plano('2', '')];
+    for (const item of semNome) Object.assign(item, { nome });
+
+    const { planos, incompletos } = resumirPlanos(semNome, HOJE);
+
+    expect(planos.map((ciclo) => ciclo.nome)).toEqual(['Plano sem nome']);
+    expect(incompletos).toEqual(['Plano sem nome']);
   });
 
   it('avisa uma vez de um plano sem ciclo ou com vários ciclos incompletos', () => {
