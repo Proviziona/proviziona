@@ -83,14 +83,15 @@ function abrirBancoPadrao(): Promise<IDBDatabase> {
 
     requisicao.onupgradeneeded = ({ oldVersion }) => {
       const banco = requisicao.result;
-      const ciclos = banco.createObjectStore(STORE_CICLOS, { keyPath: 'id' });
 
+      // Cada etapa leva o banco à versão seguinte, em ordem.
       if (oldVersion < 1) {
         banco.createObjectStore(STORE_PROVISIONAMENTOS, { keyPath: 'id' });
-      } else {
+      }
+      if (oldVersion < 2) {
         migrarDaVersao1(
           requisicao.transaction!.objectStore(STORE_PROVISIONAMENTOS),
-          ciclos,
+          banco.createObjectStore(STORE_CICLOS, { keyPath: 'id' }),
         );
       }
     };

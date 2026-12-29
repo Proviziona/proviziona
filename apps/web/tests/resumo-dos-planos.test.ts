@@ -86,6 +86,16 @@ describe('resumo dos planos', () => {
     ]);
   });
 
+  it('com dois ciclos no mesmo plano, a próxima conta é o que ainda não venceu', () => {
+    const ipva = plano('1', '2027-01-05');
+    ipva.ciclos.push({ ...ipva.ciclos[0]!, id: '2', dataAlvo: '2028-01-05' });
+
+    const { planos, proxima } = resumirPlanos([ipva], '2027-01-10');
+
+    expect(planos.map(({ id }) => id)).toEqual(['1', '2']);
+    expect(proxima).toMatchObject({ id: '2', nome: 'Plano 1' });
+  });
+
   it('soma também os planos com data passada', () => {
     const itens = [plano('1', '2020-01-01', 150), plano('2', '2027-01-15', 50)];
 

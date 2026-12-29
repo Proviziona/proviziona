@@ -81,7 +81,7 @@ Aparece só no primeiro uso: quando não há nenhum plano e a pessoa ainda não 
 
 ### Dashboard
 
-É a tela principal. Um plano é um provisionamento; as telas usam a palavra "plano".
+É a tela principal. As telas usam a palavra "plano": cada linha da lista é um ciclo, com o nome do provisionamento.
 
 | Situação              | O que mostra                                                           |
 | --------------------- | ---------------------------------------------------------------------- |
