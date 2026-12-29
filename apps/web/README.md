@@ -16,15 +16,21 @@ locais e todas as funções locais permanecem disponíveis integralmente.
 
 ## Desenvolvimento
 
-Todos os comandos devem ser executados em container:
+Para rodar as mesmas verificações da CI, na raiz do repositório:
+
+```sh
+tools/dev/verificar.sh app
+```
+
+São elas: formatação, lint, tipos, testes, build e acessibilidade. O script usa
+Docker e não escreve no repositório. Veja os [scripts de desenvolvimento](../../tools/dev/README.md).
+
+Os outros comandos do npm também devem ser executados em container. Para instalar
+as dependências:
 
 ```sh
 docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm ci
-docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run check
 ```
-
-`npm run check` executa, nesta ordem, verificação de formatação, lint,
-verificação de tipos, testes e build. Para na primeira falha.
 
 O projeto instala duas versões do TypeScript: `@typescript/native` é o TypeScript 7
 e fornece o comando `tsc`; `typescript` é a versão 6, usada pelo
@@ -56,24 +62,46 @@ O campo aceita só números e mostra o valor formatado, sem o `R$`.
 - O valor gravado, em centavos, é o mostrado no campo. Um dígito ou um texto colado que faça o valor passar do maior inteiro seguro do JavaScript não altera o campo.
 - Colar um valor válido substitui todo o valor do campo e deixa o cursor no fim. Vale o mesmo para texto arrastado e para texto inserido de uma só vez, como a sugestão de alguns teclados de celular.
 - Um texto é inválido quando, sem o `R$` do início e os espaços, não é aceito por `converterValorParaCentavos`. Exemplos: `1.50.0`, `-5` e `abc 12`.
-- O aviso é "Valor alvo: o texto colado não é um valor válido.", na área de mensagens do formulário, sem mover o foco. Ele some na próxima edição aceita do campo ou no envio, e é anunciado de novo se outro texto for recusado.
+- O aviso é "Valor alvo: o texto colado não é um valor válido. Exemplo: 1.500,00.", na área de mensagens do formulário, sem mover o foco. Ele some na próxima edição aceita do campo ou no envio, e é anunciado de novo se outro texto for recusado.
+- Alguns teclados compõem o texto antes de confirmar. Nesse caso, a máscara é aplicada quando a composição termina ou no envio, e o valor gravado é sempre o que a máscara mostra. Uma composição cancelada não muda o valor. Se o texto composto for recusado, como uma letra sobre um trecho selecionado ou um valor grande demais, ele continua no campo, e o envio avisa em vez de gravar.
+- Não é possível arrastar um trecho de dentro do campo.
 - Desfazer com Ctrl+Z não funciona em todos os casos, por causa da máscara.
 - Backspace logo depois de um ponto ou vírgula apaga o dígito anterior; Delete logo antes apaga o dígito seguinte.
 - Digitar `0` mostra `0,00`. Apagar o último dígito diferente de zero, quando o resto é zero, deixa o campo vazio.
 - O domínio continua validando o valor no envio. `converterValorParaCentavos` aceita ponto de milhar bem formado, como `1.500` e `1.500,00`, e recusa o que for ambíguo ou inválido. `0.01` e `10.50` continuam aceitos, com o ponto como decimal.
 
-## Telas
-
 ### Tela inicial
 
-Aparece quando não há nenhum provisionamento. Com ao menos um, o app abre direto no cadastro e na lista.
+Aparece só no primeiro uso: quando não há nenhum plano e a pessoa ainda não tocou em "Começar" neste dispositivo.
 
 - Apresenta o app e mostra uma ilustração de um plano mensal, identificada como "Exemplo". Os valores são fictícios e não são gravados.
-- O botão "Criar meu primeiro plano" troca a tela inicial pelo cadastro, com o foco no campo Nome. Tocar nele não grava nada.
-- Quem reabre o app sem ter cadastrado vê a tela inicial de novo.
+- O botão "Começar" abre o dashboard, com o foco no título, e registra no `localStorage` que a apresentação já foi vista. Nenhum plano é criado.
+- Quem reabre o app depois disso vai direto para o dashboard, mesmo sem planos. Se o navegador não permitir o registro, a tela inicial volta a aparecer enquanto não houver planos.
 - Recuperar um backup ainda não é possível por aqui. A opção entra depois, com a [#16](https://github.com/Proviziona/proviziona/issues/16) e a [#101](https://github.com/Proviziona/proviziona/issues/101).
 
-O componente fica em `src/ui/tela-inicial.ts`. O `src/ui/app.ts` decide qual tela mostrar.
+### Dashboard
+
+É a tela principal. Um plano é um provisionamento; as telas usam a palavra "plano".
+
+| Situação              | O que mostra                                                           |
+| --------------------- | ---------------------------------------------------------------------- |
+| Sem planos            | "Nenhum plano ainda" e o botão "Criar meu primeiro plano"              |
+| Com planos            | Próxima conta, total, lista e o botão "Novo plano"                     |
+| Falha ao ler os dados | Um aviso de que os planos não puderam ser lidos e o botão "Novo plano" |
+
+- A lista segue a data alvo, da mais próxima para a mais distante. Na mesma data, vale a ordem de criação.
+- **Próxima conta:** o primeiro plano com data alvo de hoje em diante, no fuso do dispositivo. Se todas as datas já passaram, o quadro não aparece.
+- **Total:** a soma do valor alvo de todos os planos da lista.
+- O valor a guardar por mês e o progresso entram com a [#8](https://github.com/Proviziona/proviziona/issues/8).
+
+### Novo plano
+
+- Abre pelo dashboard, com o foco no campo Nome.
+- "Criar plano" grava e volta ao dashboard, com o foco no título, e "Plano criado." é anunciado a leitores de tela. Se a gravação falhar ou um campo for inválido, a tela continua aberta, com a mensagem e os dados digitados.
+- Se o plano for gravado e só a leitura da lista falhar, o dashboard avisa que ele foi salvo e que a lista não pôde ser atualizada.
+- "Voltar ao dashboard" não grava nada e descarta o que foi digitado. Durante a gravação, o botão não responde.
+
+O `src/ui/App.vue` decide qual tela mostrar. Cada tela é um componente em `src/ui`: `TelaInicial.vue`, `TelaDashboard.vue` e `TelaNovoPlano.vue`.
 
 ## Provisionamentos e ciclos
 
@@ -81,7 +109,7 @@ O provisionamento é o objetivo, como IPVA. O ciclo é uma ocorrência dele, com
 
 - O cadastro continua com Nome, Valor alvo e Data alvo. Ele cria o provisionamento e o primeiro ciclo juntos; se um falhar, nenhum é gravado.
 - O primeiro ciclo recebe o nome do provisionamento e não é recorrente.
-- A lista mostra o valor e a data de cada ciclo. Um provisionamento com mais de um ciclo aparece com todos eles.
+- No dashboard, cada ciclo é uma linha, com o nome do provisionamento. A próxima conta e o total também contam os ciclos.
 - Criar outros ciclos, mudar o nome deles e marcar a recorrência ainda não é possível pela tela. Isso entra com a [#8](https://github.com/Proviziona/proviziona/issues/8).
 
 ## Formatação
@@ -92,11 +120,7 @@ O Prettier define o formato do código. Para formatar os arquivos, depois de `np
 docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run format
 ```
 
-Para só verificar, sem alterar nada:
-
-```sh
-docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run format:check
-```
+Para só verificar, sem alterar nada, use `tools/dev/verificar.sh app`.
 
 - A configuração fica em `.prettierrc.json` e as exclusões, em `.prettierignore`.
 - O EditorConfig cuida do básico em qualquer editor, o Prettier do formato e o ESLint da qualidade do código, sem regras de estilo.
@@ -116,15 +140,11 @@ Abra a raiz do repositório. O VS Code sugere as extensões do projeto: Prettier
 
 A CI abre o app em um navegador real e o verifica com o axe, segundo a WCAG 2.2, níveis A e AA. Qualquer violação reprova o check `Verificar app`.
 
-Para executar, depois de `npm ci`:
-
-```sh
-docker run --rm --ipc=host -v "${PWD}/apps/web:/app" -w /app mcr.microsoft.com/playwright:v1.66.1-noble npm run test:a11y
-```
+Para executar, use `tools/dev/verificar.sh app`.
 
 - Toda tela ou estado novo precisa de um caso em `a11y/`: vazio, com dados, sucesso, erro e tela estreita.
 - Uma exceção deve desativar somente a regra necessária, com a justificativa em comentário no próprio caso.
-- A versão da imagem deve ser igual à de `@playwright/test` no `package.json`.
+- A imagem do navegador usa a versão de `@playwright/test` do `package.json`.
 - A ferramenta encontra só parte dos problemas. Ordem do foco, uso com teclado, sentido dos textos e leitor de tela precisam de revisão à parte.
 
 ## Persistência

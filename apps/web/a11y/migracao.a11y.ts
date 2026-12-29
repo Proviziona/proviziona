@@ -45,10 +45,10 @@ test('migra os dados da versão 1 no navegador, sem usar a rede', async ({
   const itens = page.getByRole('listitem');
   const conferirAntigos = async () => {
     const ipva = itens.filter({ hasText: 'IPVA' });
-    await expect(ipva).toContainText('15/01/2027');
+    await expect(ipva).toContainText('15 de janeiro de 2027');
     await expect(ipva).toContainText(/R\$\s1\.500,00/);
     const seguro = itens.filter({ hasText: 'Seguro' });
-    await expect(seguro).toContainText('29/02/2028');
+    await expect(seguro).toContainText('29 de fevereiro de 2028');
     await expect(seguro).toContainText(/R\$\s800,01/);
   };
   await expect(itens).toHaveCount(2);
@@ -62,10 +62,11 @@ test('migra os dados da versão 1 no navegador, sem usar a rede', async ({
 
   const requisicoes: string[] = [];
   page.on('request', (requisicao) => requisicoes.push(requisicao.url()));
+  await page.getByRole('button', { name: 'Novo plano' }).click();
   await page.getByLabel('Nome').fill('Viagem');
   await page.getByLabel('Valor alvo').fill('250,00');
   await page.getByLabel('Data alvo').fill('2027-07-01');
-  await page.getByRole('button', { name: 'Criar provisionamento' }).click();
+  await page.getByRole('button', { name: 'Criar plano' }).click();
   await expect(itens).toHaveCount(3);
   expect(requisicoes).toEqual([]);
 

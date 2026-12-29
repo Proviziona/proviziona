@@ -1,10 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProvisionamentoService } from '../src/application/provisionamento-service';
-import { montarApp } from '../src/ui/app';
+import { ApresentacaoLocal } from '../src/infra/apresentacao-local';
+import { montarApp as montar } from '../src/ui/app';
 import { RepositoryEmMemoria, sequenciaDeIds } from './repository-em-memoria';
 
-const BOTAO_INICIAL = 'Criar meu primeiro plano';
-const LISTA_VAZIA = 'Você ainda não criou nenhum provisionamento.';
+const COMECAR = 'Começar';
+const PRIMEIRO_PLANO = 'Criar meu primeiro plano';
+const NOVO_PLANO = 'Novo plano';
+const VOLTAR = 'Voltar ao dashboard';
+const SEM_PLANOS = 'Nenhum plano ainda';
+const FALHA_DE_LEITURA =
+  'Não foi possível ler os planos salvos neste dispositivo.';
 
 describe('interface do aplicativo', () => {
   let raiz: HTMLDivElement;
@@ -12,6 +18,11 @@ describe('interface do aplicativo', () => {
   let service: ProvisionamentoService;
 
   beforeEach(() => {
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date('2027-01-10T12:00:00'),
+    });
+    localStorage.clear();
     raiz = document.createElement('div');
     // O foco só funciona com a raiz no documento.
     document.body.append(raiz);
@@ -24,62 +35,85 @@ describe('interface do aplicativo', () => {
 
   afterEach(() => {
     raiz.remove();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
-  it('sem provisionamentos, abre na tela inicial sem acessar a rede', async () => {
+  it('no primeiro uso, abre na tela inicial sem acessar a rede', async () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
 
     await montarApp(raiz, service);
 
-    expect(botao(BOTAO_INICIAL)).toBeDefined();
-    const titulos = raiz.querySelectorAll('h1');
-    expect(titulos).toHaveLength(1);
-    expect(titulos[0]?.textContent).toMatch(
-      /Planeje hoje\.\s*Respire amanhã\./,
-    );
+    expect(botao(COMECAR)).toBeDefined();
+    expect(titulo()).toMatch(/Planeje hoje\.\s*Respire amanhã\./);
     expect(raiz.textContent).toContain('Exemplo');
     expect(cadastro()).toBeNull();
     expect(raiz.textContent).not.toMatch(/backup/i);
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('o botão da tela inicial mostra o cadastro com o foco em Nome e não grava nada', async () => {
-    await abrirCadastro();
+  it('"Começar" abre o dashboard vazio, com o foco no título, e não grava planos', async () => {
+    await abrirDashboard();
 
-    expect(botao(BOTAO_INICIAL)).toBeUndefined();
-    expect(raiz.querySelectorAll('h1')).toHaveLength(1);
-    expect(document.activeElement).toBe(obter('input[name="nome"]'));
-    expect(raiz.textContent).toContain(LISTA_VAZIA);
+    expect(botao(COMECAR)).toBeUndefined();
+    expect(titulo()).toBe('Dashboard');
+    expect(document.activeElement).toBe(obter('h1'));
+    expect(raiz.textContent).toContain(SEM_PLANOS);
+    expect(botao(NOVO_PLANO)).toBeUndefined();
     expect(repository.itens).toHaveLength(0);
   });
 
-  it('volta à tela inicial ao reabrir sem ter cadastrado', async () => {
-    await abrirCadastro();
+  it('reabrir depois de "Começar" vai direto para o dashboard', async () => {
+    await abrirDashboard();
 
     await montarApp(raiz, service);
 
-    expect(botao(BOTAO_INICIAL)).toBeDefined();
-    expect(cadastro()).toBeNull();
+    expect(titulo()).toBe('Dashboard');
+    expect(raiz.textContent).toContain(SEM_PLANOS);
   });
 
-  it('com um provisionamento salvo, abre direto no cadastro e na lista', async () => {
-    await service.criar({
-      nome: 'IPVA',
-      valorAlvoCentavos: 150_000,
-      dataAlvo: '2027-01-15',
+  it('sem acesso ao localStorage, funciona e volta à tela inicial ao reabrir', async () => {
+    vi.stubGlobal('localStorage', {
+      getItem: () => {
+        throw new Error('bloqueado');
+      },
+      setItem: () => {
+        throw new Error('bloqueado');
+      },
     });
 
-    await montarApp(raiz, service);
+    await abrirDashboard();
+    expect(titulo()).toBe('Dashboard');
 
-    expect(botao(BOTAO_INICIAL)).toBeUndefined();
-    expect(cadastro()).not.toBeNull();
-    expect(raiz.querySelector('li')?.textContent).toContain('IPVA');
-    expect(raiz.textContent).not.toMatch(/backup/i);
+    await montarApp(raiz, service);
+    expect(botao(COMECAR)).toBeDefined();
   });
 
-  it('mostra o valor e a data de cada ciclo do provisionamento', async () => {
+  it('com planos, abre no dashboard com a próxima conta, o total e a lista por data', async () => {
+    await salvarPlano('Seguro', 240_000, '2027-08-10');
+    await salvarPlano('Matrícula', 60_000, '2027-01-05');
+    await salvarPlano('IPVA', 120_000, '2027-01-15');
+
+    await montarApp(raiz, service);
+
+    expect(titulo()).toBe('Dashboard');
+    expect(document.activeElement).toBe(document.body);
+    const proxima = obter('.proxima').textContent;
+    expect(proxima).toContain('IPVA');
+    expect(proxima).toContain('15 de janeiro de 2027');
+    expect(proxima).toMatch(/R\$\s1\.200,00/);
+    expect(raiz.textContent).toMatch(/Total: R\$\s4\.200,00/);
+    expect(planos().map((item) => item.split(/\d/)[0]?.trim())).toEqual([
+      'Matrícula',
+      'IPVA',
+      'Seguro',
+    ]);
+    expect(botao(PRIMEIRO_PLANO)).toBeUndefined();
+  });
+
+  it('mostra cada ciclo na lista, com o nome do provisionamento', async () => {
     const { ciclos, ...ipva } = await service.criar({
       nome: 'IPVA',
       valorAlvoCentavos: 150_000,
@@ -88,100 +122,179 @@ describe('interface do aplicativo', () => {
     await repository.salvar(ipva, {
       ...ciclos[0]!,
       id: 'segundo-ciclo',
+      nome: 'IPVA 2028',
       valorAlvoCentavos: 160_000,
       dataAlvo: '2028-01-20',
     });
 
     await montarApp(raiz, service);
 
-    const lista = obter('#lista-provisionamentos').textContent;
-    expect(lista).toContain('IPVA');
-    expect(lista).toMatch(/15\/01\/2027\s*R\$\s+1\.500,00/);
-    expect(lista).toMatch(/20\/01\/2028\s*R\$\s+1\.600,00/);
+    expect(planos()).toHaveLength(2);
+    expect(planos()[0]).toMatch(/^IPVA15 de janeiro de 2027R\$\s1\.500,00$/);
+    expect(planos()[1]).toMatch(/^IPVA20 de janeiro de 2028R\$\s1\.600,00$/);
+    expect(raiz.textContent).toMatch(/Total: R\$\s3\.100,00/);
   });
 
-  it('se a leitura falhar na abertura, mostra o cadastro e não a tela inicial', async () => {
-    vi.spyOn(repository, 'listar').mockRejectedValue(
-      new Error('Falha de leitura'),
+  it('com todas as datas passadas, não mostra a próxima conta', async () => {
+    await salvarPlano('Matrícula', 60_000, '2027-01-09');
+
+    await montarApp(raiz, service);
+
+    expect(raiz.querySelector('.proxima')).toBeNull();
+    expect(planos()).toHaveLength(1);
+  });
+
+  it('se a leitura falhar na abertura, avisa e não parece vazio', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(repository, 'listar').mockRejectedValue(new Error('falha'));
+
+    await montarApp(raiz, service);
+
+    expect(titulo()).toBe('Dashboard');
+    expect(obter('[role="alert"]').textContent).toBe(FALHA_DE_LEITURA);
+    expect(raiz.textContent).not.toContain(SEM_PLANOS);
+    expect(botao(NOVO_PLANO)).toBeDefined();
+  });
+
+  it('avisa que salvou quando só a leitura da lista falha', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await salvarPlano('Seguro', 240_000, '2027-08-10');
+    await montarApp(raiz, service);
+    await tocar(NOVO_PLANO);
+    vi.spyOn(repository, 'listar').mockRejectedValue(new Error('falha'));
+    preencherPlano();
+
+    await enviar();
+
+    expect(repository.itens).toHaveLength(2);
+    expect(titulo()).toBe('Dashboard');
+    expect(obter('[role="alert"]').textContent).toBe(
+      'O plano foi salvo, mas a lista não pôde ser atualizada.',
     );
-
-    await expect(montarApp(raiz, service)).rejects.toThrow('Falha de leitura');
-
-    expect(cadastro()).not.toBeNull();
-    expect(botao(BOTAO_INICIAL)).toBeUndefined();
-    expect(raiz.textContent).toContain('Seus provisionamentos');
-    expect(raiz.textContent).not.toContain(LISTA_VAZIA);
+    expect(planos()).toHaveLength(1);
   });
 
-  it('cria e lista um provisionamento pelo formulário', async () => {
+  it('o novo plano abre com o foco em Nome, e voltar não grava nada', async () => {
     await abrirCadastro();
-    preencher('input[name="nome"]', 'IPVA <2027>');
-    preencher('input[name="valor"]', 'abc');
-    preencher('input[name="dataAlvo"]', '2027-01-15');
+    expect(titulo()).toBe('Novo plano');
+    expect(document.activeElement).toBe(obter('input[name="nome"]'));
+    preencherPlano();
 
-    obter<HTMLFormElement>('#form-provisionamento').dispatchEvent(
-      new Event('submit', { bubbles: true, cancelable: true }),
-    );
-    await aguardarMicrotarefas();
+    await tocar(VOLTAR);
+
+    expect(titulo()).toBe('Dashboard');
+    expect(document.activeElement).toBe(obter('h1'));
+    expect(repository.itens).toHaveLength(0);
+
+    await tocar(PRIMEIRO_PLANO);
+    expect(obter<HTMLInputElement>('input[name="nome"]').value).toBe('');
+  });
+
+  it('cria pelo formulário e volta ao dashboard, com o foco no título', async () => {
+    await abrirCadastro();
+    preencherPlano('IPVA <2027>', 'abc');
+
+    await enviar();
 
     expect(repository.itens).toHaveLength(0);
-    expect(raiz.textContent).toContain('Informe um valor monetário válido.');
+    expect(obter('#mensagem').textContent).toBe(
+      'Informe um valor monetário válido. Exemplo: 1.500,00.',
+    );
+    expect(obter<HTMLInputElement>('input[name="nome"]').value).toBe(
+      'IPVA <2027>',
+    );
 
     preencher('input[name="valor"]', '1500,00');
-    obter<HTMLFormElement>('#form-provisionamento').dispatchEvent(
-      new Event('submit', { bubbles: true, cancelable: true }),
-    );
-    await aguardarMicrotarefas();
-
-    expect(repository.itens).toHaveLength(1);
-    expect(raiz.textContent).toContain('IPVA <2027>');
-    expect(raiz.innerHTML).not.toContain('<2027>');
-    expect(raiz.textContent).toMatch(/R\$\s+1\.500,00/);
-    expect(raiz.textContent).toContain('15/01/2027');
-    expect(raiz.textContent).toContain(
-      'Provisionamento criado neste dispositivo.',
-    );
-  });
-
-  it('grava em centavos o valor mostrado e limpa o campo', async () => {
-    await abrirCadastro();
-    const valor = obter<HTMLInputElement>('input[name="valor"]');
-    preencher('input[name="nome"]', 'IPVA');
-    preencher('input[name="dataAlvo"]', '2027-01-15');
-
-    digitar(valor, '150000');
-    expect(valor.value).toBe('1.500,00');
-
-    obter<HTMLFormElement>('#form-provisionamento').dispatchEvent(
-      new Event('submit', { bubbles: true, cancelable: true }),
-    );
-    await aguardarMicrotarefas();
+    await enviar();
 
     expect(repository.itens).toMatchObject([
       { ciclos: [{ valorAlvoCentavos: 150_000 }] },
     ]);
-    expect(valor.value).toBe('');
+    expect(titulo()).toBe('Dashboard');
+    expect(document.activeElement).toBe(obter('h1'));
+    expect(planos()[0]).toContain('IPVA <2027>');
+    expect(planos()[0]).toMatch(/R\$\s1\.500,00/);
+    expect(raiz.innerHTML).not.toContain('<2027>');
   });
 
-  it('limpa o nome e a data depois de criar', async () => {
+  it('grava em centavos o valor mostrado', async () => {
     await abrirCadastro();
-    preencher('input[name="nome"]', 'IPVA');
-    preencher('input[name="valor"]', '1500,00');
-    preencher('input[name="dataAlvo"]', '2027-01-15');
+    const valor = obter<HTMLInputElement>('input[name="valor"]');
+    preencherPlano('IPVA', '');
 
+    digitar(valor, '150000');
+    expect(valor.value).toBe('1.500,00');
     await enviar();
 
-    expect(repository.itens).toHaveLength(1);
-    expect(obter<HTMLInputElement>('input[name="nome"]').value).toBe('');
-    expect(obter<HTMLInputElement>('input[name="dataAlvo"]').value).toBe('');
+    expect(repository.itens).toMatchObject([
+      { ciclos: [{ valorAlvoCentavos: 150_000 }] },
+    ]);
+  });
+
+  it('anuncia a criação do plano, mas não a volta sem criar', async () => {
+    await abrirCadastro();
+    await tocar(VOLTAR);
+    expect(obter('[aria-live]').textContent).toBe('');
+
+    await tocar(PRIMEIRO_PLANO);
+    preencherPlano();
+    await enviar();
+    expect(obter('[aria-live]').textContent).toBe('Plano criado.');
+
+    await tocar(NOVO_PLANO);
+    expect(obter('[aria-live]').textContent).toBe('');
+  });
+
+  it('não volta ao dashboard durante a gravação', async () => {
+    let concluir = (): void => {};
+    vi.spyOn(repository, 'salvar').mockReturnValue(
+      new Promise((resolve) => (concluir = resolve)),
+    );
+    await abrirCadastro();
+    preencherPlano();
+    await enviar();
+
+    await tocar(VOLTAR);
+    expect(titulo()).toBe('Novo plano');
+
+    concluir();
+    await aguardarMicrotarefas();
+    expect(titulo()).toBe('Dashboard');
+  });
+
+  it('lê os planos de novo ao voltar, e o aviso antigo some', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(repository, 'listar').mockRejectedValueOnce(new Error('falha'));
+    await montarApp(raiz, service);
+    await tocar(NOVO_PLANO);
+
+    await tocar(VOLTAR);
+
+    expect(raiz.querySelector('[role="alert"]')).toBeNull();
+    expect(raiz.textContent).toContain(SEM_PLANOS);
+  });
+
+  it('envio repetido durante a gravação cria um plano só', async () => {
+    let concluir = (): void => {};
+    const salvar = vi
+      .spyOn(repository, 'salvar')
+      .mockReturnValue(new Promise((resolve) => (concluir = resolve)));
+    await abrirCadastro();
+    preencherPlano();
+
+    await enviar();
+    await enviar();
+    concluir();
+    await aguardarMicrotarefas();
+
+    expect(salvar).toHaveBeenCalledTimes(1);
+    expect(titulo()).toBe('Dashboard');
   });
 
   it('limpa e reescreve um erro repetido, para que seja anunciado', async () => {
     await abrirCadastro();
-    preencher('input[name="nome"]', 'IPVA');
-    preencher('input[name="valor"]', 'abc');
-    preencher('input[name="dataAlvo"]', '2027-01-15');
-    const erro = 'Informe um valor monetário válido.';
+    preencherPlano('IPVA', 'abc');
+    const erro = 'Informe um valor monetário válido. Exemplo: 1.500,00.';
     await enviar();
     expect(obter('#mensagem').textContent).toBe(erro);
 
@@ -201,9 +314,7 @@ describe('interface do aplicativo', () => {
   it('avisa quando não consegue salvar', async () => {
     vi.spyOn(repository, 'salvar').mockRejectedValue(new Error('disco cheio'));
     await abrirCadastro();
-    preencher('input[name="nome"]', 'IPVA');
-    preencher('input[name="valor"]', '1500,00');
-    preencher('input[name="dataAlvo"]', '2027-01-15');
+    preencherPlano();
 
     await enviar();
 
@@ -222,13 +333,23 @@ describe('interface do aplicativo', () => {
 
     const montagem = montarApp(raiz, service);
     await aguardarMicrotarefas();
-    // Sem a leitura, ainda não há como escolher entre a tela inicial e a lista.
+    // Sem a leitura, ainda não há como escolher a tela.
     expect(raiz.textContent).toBe('');
 
     concluirLeitura();
     await montagem;
-    await tocarNoBotaoInicial();
-    expect(raiz.textContent).toContain(LISTA_VAZIA);
+    expect(botao(COMECAR)).toBeDefined();
+  });
+
+  it('editar o valor mantém a mensagem de outro campo', async () => {
+    await abrirCadastro();
+    preencherPlano(' ');
+    await enviar();
+
+    digitar(obter('input[name="valor"]'), '1');
+    await aguardarMicrotarefas();
+
+    expect(obter('#mensagem').textContent).toBe('Informe o nome do plano.');
   });
 
   it('não mostra letras digitadas no valor alvo', async () => {
@@ -240,16 +361,55 @@ describe('interface do aplicativo', () => {
     expect(valor.value).toBe('0,15');
   });
 
-  async function abrirCadastro(): Promise<void> {
-    await montarApp(raiz, service);
-    await tocarNoBotaoInicial();
+  function montarApp(
+    elemento: HTMLElement,
+    servico: ProvisionamentoService,
+  ): Promise<void> {
+    return montar(elemento, servico, new ApresentacaoLocal());
   }
 
-  async function tocarNoBotaoInicial(): Promise<void> {
-    const inicial = botao(BOTAO_INICIAL);
-    if (!inicial) throw new Error(`Botão ausente no teste: ${BOTAO_INICIAL}`);
-    inicial.click();
+  async function abrirDashboard(): Promise<void> {
+    await montarApp(raiz, service);
+    await tocar(COMECAR);
+  }
+
+  async function abrirCadastro(): Promise<void> {
+    await abrirDashboard();
+    await tocar(PRIMEIRO_PLANO);
+  }
+
+  async function tocar(texto: string): Promise<void> {
+    const alvo = botao(texto);
+    if (!alvo) throw new Error(`Botão ausente no teste: ${texto}`);
+    alvo.click();
     await aguardarMicrotarefas();
+  }
+
+  async function salvarPlano(
+    nome: string,
+    valorAlvoCentavos: number,
+    dataAlvo: string,
+  ): Promise<void> {
+    await service.criar({ nome, valorAlvoCentavos, dataAlvo });
+  }
+
+  function preencherPlano(nome = 'IPVA', valor = '1500,00'): void {
+    preencher('input[name="nome"]', nome);
+    preencher('input[name="valor"]', valor);
+    preencher('input[name="dataAlvo"]', '2027-01-15');
+  }
+
+  function planos(): string[] {
+    return [...raiz.querySelectorAll('li')].map(
+      (item) => item.textContent ?? '',
+    );
+  }
+
+  /** Texto do título da tela, que precisa ser único. */
+  function titulo(): string | undefined {
+    const titulos = raiz.querySelectorAll('h1');
+    expect(titulos).toHaveLength(1);
+    return titulos[0]?.textContent?.trim();
   }
 
   function botao(texto: string): HTMLButtonElement | undefined {

@@ -24,7 +24,7 @@ describe('criarProvisionamento', () => {
     const criar = () => criarProvisionamento({ nome }, dependencias);
 
     expect(criar).toThrow(ErroDeValidacao);
-    expect(criar).toThrow('Informe o nome do provisionamento.');
+    expect(criar).toThrow('Informe o nome do plano.');
   });
 });
 
