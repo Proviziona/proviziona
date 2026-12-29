@@ -1,0 +1,110 @@
+#!/usr/local/bin/node
+// GitHub falso: o estado fica em $FALSO/github.json. Atende só a `issue view` e
+// a `pr list|view|create|edit|ready`; qualquer outro comando falha.
+// Cada PR guarda em `pedidos` todos os revisores pedidos, inclusive repetidos.
+// GH_FALHAR: expressão regular; a chamada que combina com ela falha.
+const { execFileSync } = require('node:child_process');
+const fs = require('node:fs');
+const { join } = require('node:path');
+
+const arquivo = join(process.env.FALSO, 'github.json');
+const estado = JSON.parse(fs.readFileSync(arquivo, 'utf8'));
+const args = process.argv.slice(2);
+const [recurso, acao] = args;
+const falhar = (texto) => {
+  console.error(texto);
+  process.exit(1);
+};
+if (process.env.GH_FALHAR && new RegExp(process.env.GH_FALHAR).test(args.join(' '))) falhar('gh falso: falha simulada');
+
+const CURTAS = { t: 'title', b: 'body', F: 'body-file', d: 'draft', l: 'label', m: 'milestone', a: 'assignee', r: 'reviewer', B: 'base', H: 'head', R: 'repo', s: 'state', q: 'jq', L: 'limit' };
+const SEM_VALOR = ['draft', 'undo'];
+const opcoes = {};
+const posicionais = [];
+for (let i = 2; i < args.length; i++) {
+  const [, longa, igual] = /^--([\w-]+)(?:=([^]*))?$/.exec(args[i]) ?? [];
+  const nome = longa ?? (/^-\w$/.test(args[i]) ? CURTAS[args[i][1]] : undefined);
+  if (!nome) posicionais.push(args[i]);
+  else (opcoes[nome] ??= []).push(igual ?? (SEM_VALOR.includes(nome) ? 'true' : args[++i]));
+}
+const ultimo = (nome) => opcoes[nome]?.at(-1);
+const lista = (nome) => (opcoes[nome] ?? []).flatMap((v) => v.split(',')).filter(Boolean);
+const juntar = (atuais, novos) => [...new Set([...atuais, ...novos])].sort();
+const corpo = () => (ultimo('body-file') ? fs.readFileSync(ultimo('body-file') === '-' ? 0 : ultimo('body-file'), 'utf8') : ultimo('body'));
+const salvar = () => fs.writeFileSync(arquivo, JSON.stringify(estado, null, 2));
+const branchAtual = () => execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim();
+const abertos = (branch) => estado.prs.filter((pr) => pr.state === 'OPEN' && pr.headRefName === branch && !pr.isCrossRepository);
+
+function mostrar(dados) {
+  if (!ultimo('json')) return console.log(JSON.stringify(dados));
+  const campos = lista('json');
+  const escolher = (item) => Object.fromEntries(campos.map((c) => [c, c in item ? item[c] : falhar(`gh falso: campo ${c} não previsto`)]));
+  const json = JSON.stringify(Array.isArray(dados) ? dados.map(escolher) : escolher(dados));
+  if (!ultimo('jq')) return console.log(json);
+  process.stdout.write(execFileSync('jq', ['-r', ultimo('jq')], { input: json }));
+}
+const paraFora = (pr) => ({
+  ...pr,
+  labels: pr.labels.map((name) => ({ name })),
+  assignees: pr.assignees.map((login) => ({ login })),
+  reviewRequests: pr.reviewers.map((login) => ({ login })),
+  reviews: pr.reviews.map((login) => ({ author: { login } })),
+  milestone: pr.milestone && { title: pr.milestone },
+});
+function acharPr() {
+  const alvo = posicionais[0] ?? branchAtual();
+  return estado.prs.find((pr) => [String(pr.number), pr.url].includes(alvo)) ?? abertos(alvo)[0] ?? falhar(`no pull requests found for "${alvo}"`);
+}
+
+if (recurso === 'issue' && acao === 'view') {
+  mostrar(estado.issues.find((i) => String(i.number) === posicionais[0]) ?? falhar('Could not resolve to an issue'));
+} else if (recurso === 'pr' && acao === 'list') {
+  const estadoPedido = (ultimo('state') ?? 'open').toUpperCase();
+  mostrar(
+    estado.prs
+      .filter((pr) => (estadoPedido === 'ALL' || pr.state === estadoPedido) && (!ultimo('head') || pr.headRefName === ultimo('head')))
+      .map(paraFora),
+  );
+} else if (recurso === 'pr' && acao === 'view') {
+  mostrar(paraFora(acharPr()));
+} else if (recurso === 'pr' && acao === 'create') {
+  const headRefName = ultimo('head') ?? branchAtual();
+  if (abertos(headRefName).length > 0) falhar(`a pull request for branch "${headRefName}" already exists`);
+  const number = 900 + estado.prs.length;
+  const pr = {
+    number,
+    url: `https://github.com/Proviziona/proviziona/pull/${number}`,
+    state: 'OPEN',
+    headRefName,
+    isCrossRepository: false,
+    baseRefName: ultimo('base') ?? 'main',
+    title: ultimo('title'),
+    body: corpo(),
+    isDraft: Boolean(ultimo('draft')),
+    labels: juntar([], lista('label')),
+    assignees: juntar([], lista('assignee')),
+    reviewers: juntar([], lista('reviewer')),
+    reviews: [],
+    pedidos: lista('reviewer'),
+    milestone: ultimo('milestone') ?? null,
+  };
+  estado.prs.push(pr);
+  salvar();
+  console.log(pr.url);
+} else if (recurso === 'pr' && acao === 'edit') {
+  const pr = acharPr();
+  pr.title = ultimo('title') ?? pr.title;
+  pr.body = corpo() ?? pr.body;
+  pr.milestone = ultimo('milestone') ?? pr.milestone;
+  pr.labels = juntar(pr.labels, lista('add-label')).filter((l) => !lista('remove-label').includes(l));
+  pr.assignees = juntar(pr.assignees, lista('add-assignee'));
+  pr.reviewers = juntar(pr.reviewers, lista('add-reviewer'));
+  pr.pedidos.push(...lista('add-reviewer'));
+  salvar();
+  console.log(pr.url);
+} else if (recurso === 'pr' && acao === 'ready') {
+  acharPr().isDraft = Boolean(ultimo('undo'));
+  salvar();
+} else {
+  falhar(`gh falso: comando não previsto: ${args.join(' ')}`);
+}

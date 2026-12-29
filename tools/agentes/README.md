@@ -21,11 +21,12 @@ Os apps cobrem somente o repositório `Proviziona/proviziona`. A `ScriptPlayerAg
 - O papel `manutenibilidade` avalia código repetido que vale reutilizar, abstração sem necessidade, responsabilidades misturadas, nomes confusos, dependência dispensável e código difícil de testar. Só sugere reutilizar quando fizer sentido. Erros e divergências com a documentação continuam com `revisao`.
 - Cada papel commita somente a própria etapa. Se uma revisão pedir mudança, quem corrige é o papel responsável pelo arquivo: `docs`, `testes` ou `dev`.
 - Se o código não corresponder à documentação, o fluxo volta à etapa 1.
+- Commits não levam `Co-Authored-By`. PRs, revisões e comentários não levam "Generated with Claude Code". O autor já aparece pelo app do papel.
 - Todo PR leva as labels corretas e o Felipe como revisor.
 - Toda issue e todo PR desenvolvidos pelos agentes têm a `ScriptPlayerAgent` como responsável (assignee).
 - Toda issue nasce com labels, milestone, Type, Priority e, quando houver, issue pai e bloqueios registrados em Relationships. O PR é ligado à issue em Development.
 - Toda issue aberta tem Effort. Start date e Target date ficam só nas issues Todo, In progress e In review: uma issue em Backlog só ganha datas quando sai dele. O ritmo planejado é de duas issues Low ou Medium por dia útil; uma High ocupa dois dias. As datas são previsões: seguem a prioridade e as dependências e mudam quando o plano muda. O roadmap ([#82](https://github.com/Proviziona/proviziona/issues/82)) é permanente e não tem Effort nem datas.
-- O status da issue acompanha o trabalho: Backlog para depois, Todo para o que já pode começar, In progress no desenvolvimento e In review quando o PR abre. Se o PR voltar para correção, a issue volta para In progress.
+- O status da issue acompanha o trabalho: Backlog para depois, Todo para o que já pode começar, In progress no desenvolvimento, inclusive com o PR em rascunho, e In review quando o Felipe precisa ver algo. Isso vale para um PR pronto e também para um modelo ou uma pergunta sem PR. Se o trabalho voltar para correção, a issue volta para In progress.
 - Os agentes comentam, mas não aprovam PRs, não fazem merge e não enviam commits para a `main`.
 - A `ScriptPlayerAgent` cuida das issues, dos PRs só de documentação, dos PRs do Dependabot e das mudanças em `.github/workflows`.
 
@@ -39,7 +40,7 @@ A regra vale para desenvolvimento, testes e análises. O objetivo é ter resulta
 - Os agentes ficam com as decisões e o uso das ferramentas: escolher o que fazer, preencher o que é específico da tarefa e avaliar o que exige julgamento.
 - Os testes são scripts. Um agente pode escrever um teste, mas o resultado vem da execução dele, não da leitura do código.
 
-Hoje a CI verifica formatação, lint, tipos, testes, build e acessibilidade com o axe. As próximas verificações e os scripts de desenvolvimento estão propostos na [#142](https://github.com/Proviziona/proviziona/issues/142), inclusive os que medem código duplicado, código sem uso, complexidade e dependências entre camadas.
+Os scripts de desenvolvimento ficam em [`tools/dev/`](../dev/README.md): `verificar.sh` roda as mesmas verificações da CI, e `abrir-pr.sh` abre o PR com labels, milestone, responsável e revisor e avisa o status que falta pôr na issue. As próximas verificações e os outros scripts estão propostos na [#142](https://github.com/Proviziona/proviziona/issues/142), inclusive os que medem código duplicado, código sem uso, complexidade e dependências entre camadas.
 
 ## Criar os apps
 
@@ -106,8 +107,7 @@ Exemplos, a partir da worktree da tarefa:
 ```bash
 tools/agentes/agente.sh docs git commit -m "docs: descreve o ciclo"
 tools/agentes/agente.sh docs git push origin feat/ciclo
-tools/agentes/agente.sh dev gh pr create --title "feat: adiciona ciclo" --body-file pr.md --label enhancement
-tools/agentes/agente.sh dev gh api repos/Proviziona/proviziona/pulls/NUMERO/requested_reviewers -f 'reviewers[]=Felipe-Cavalca'
+tools/agentes/agente.sh dev tools/dev/abrir-pr.sh ISSUE --titulo "feat: adiciona ciclo" --corpo ~/pr.md
 tools/agentes/agente.sh acessibilidade gh pr review NUMERO --comment --body-file revisao.md
 ```
 
@@ -126,7 +126,7 @@ Quando o CLA Assistant for ativado, incluir na lista de dispensados `proviziona-
 ## Testes
 
 ```bash
-docker run --rm -v "$PWD/tools/agentes:/app:ro" -w /app node:22-bookworm-slim node --test 'tests/*.test.mjs'
+tools/dev/verificar.sh agentes
 ```
 
 O GitHub é simulado nos testes; nenhum app é criado.
