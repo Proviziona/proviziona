@@ -2,32 +2,52 @@
 import { ref, shallowRef } from 'vue';
 import type { ProvisionamentoService } from '../application/provisionamento-service';
 import type { Provisionamento } from '../domain/provisionamento';
+import {
+  apresentacaoFoiVista,
+  registrarApresentacaoVista,
+} from '../infra/apresentacao-vista';
+import TelaDashboard from './TelaDashboard.vue';
 import TelaInicial from './TelaInicial.vue';
-import TelaProvisionamentos from './TelaProvisionamentos.vue';
+import TelaNovoPlano from './TelaNovoPlano.vue';
 
 const props = defineProps<{ service: ProvisionamentoService }>();
 
 // Fica indefinida até a primeira leitura, que decide qual tela mostrar.
-const tela = ref<'inicial' | 'cadastro'>();
+const tela = ref<'inicial' | 'dashboard' | 'novo-plano'>();
 const itens = shallowRef<Provisionamento[]>();
-const veioDaTelaInicial = ref(false);
+const aviso = ref('');
+// Ao abrir o app, o foco fica onde o navegador o deixou.
+const trocouDeTela = ref(false);
 
-async function atualizarLista(): Promise<void> {
-  itens.value = await props.service.listar();
-}
-
-async function abrir(): Promise<void> {
+async function lerPlanos(avisoDeFalha: string): Promise<void> {
   try {
-    await atualizarLista();
-  } finally {
-    // Sem conseguir ler os dados, o cadastro continua disponível.
-    tela.value = itens.value?.length === 0 ? 'inicial' : 'cadastro';
+    itens.value = await props.service.listar();
+    aviso.value = '';
+  } catch (erro) {
+    console.error(erro);
+    aviso.value = avisoDeFalha;
   }
 }
 
+async function abrir(): Promise<void> {
+  await lerPlanos('Não foi possível ler os planos salvos neste dispositivo.');
+  const primeiroUso = itens.value?.length === 0 && !apresentacaoFoiVista();
+  tela.value = primeiroUso ? 'inicial' : 'dashboard';
+}
+
+function irPara(destino: 'dashboard' | 'novo-plano'): void {
+  trocouDeTela.value = true;
+  tela.value = destino;
+}
+
 function comecar(): void {
-  veioDaTelaInicial.value = true;
-  tela.value = 'cadastro';
+  registrarApresentacaoVista();
+  irPara('dashboard');
+}
+
+async function aoCriar(): Promise<void> {
+  await lerPlanos('O plano foi salvo, mas a lista não pôde ser atualizada.');
+  irPara('dashboard');
 }
 
 defineExpose({ abrir });
@@ -35,11 +55,17 @@ defineExpose({ abrir });
 
 <template>
   <TelaInicial v-if="tela === 'inicial'" @comecar="comecar" />
-  <TelaProvisionamentos
-    v-else-if="tela === 'cadastro'"
-    :service="service"
+  <TelaDashboard
+    v-else-if="tela === 'dashboard'"
     :itens="itens"
-    :atualizar-lista="atualizarLista"
-    :focar-nome="veioDaTelaInicial"
+    :aviso="aviso"
+    :focar-titulo="trocouDeTela"
+    @novo-plano="irPara('novo-plano')"
+  />
+  <TelaNovoPlano
+    v-else-if="tela === 'novo-plano'"
+    :service="service"
+    @criado="aoCriar"
+    @voltar="irPara('dashboard')"
   />
 </template>
