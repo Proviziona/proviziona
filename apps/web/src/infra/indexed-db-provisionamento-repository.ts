@@ -54,19 +54,22 @@ export class IndexedDbProvisionamentoRepository implements ProvisionamentoReposi
   }
 }
 
-/** Os provisionamentos mais recentes vêm primeiro; os ciclos, por data-alvo. */
+/**
+ * Os provisionamentos mais recentes vêm primeiro; os ciclos, por data-alvo. Um
+ * registro sem data, como o de um backup alterado, não impede a leitura.
+ */
 function juntarCiclos(
   provisionamentos: Provisionamento[],
   ciclos: Ciclo[],
 ): ProvisionamentoComCiclos[] {
   const itens = new Map(
     provisionamentos
-      .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))
+      .sort((a, b) => String(b.criadoEm).localeCompare(String(a.criadoEm)))
       .map((item) => [item.id, { ...item, ciclos: [] as Ciclo[] }]),
   );
 
   for (const ciclo of ciclos.sort((a, b) =>
-    a.dataAlvo.localeCompare(b.dataAlvo),
+    String(a.dataAlvo).localeCompare(String(b.dataAlvo)),
   )) {
     itens.get(ciclo.provisionamentoId)?.ciclos.push(ciclo);
   }
