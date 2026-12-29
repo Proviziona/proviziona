@@ -21,10 +21,13 @@ function plano(
   return { ...provisionamento, ciclos: [ciclo] };
 }
 
+const HOJE = '2027-01-10';
+
 describe('resumo dos planos', () => {
   it('sem planos, não tem próxima conta e soma zero', () => {
     expect(resumirPlanos([], '2027-01-10')).toEqual({
       planos: [],
+      incompletos: [],
       proxima: undefined,
       totalCentavos: 0,
     });
@@ -52,6 +55,35 @@ describe('resumo dos planos', () => {
     const itens = [plano('2', '2027-02-01'), plano('1', '2027-01-15')];
 
     expect(resumirPlanos(itens, hoje).proxima?.id).toBe(proxima);
+  });
+
+  it.each([
+    { problema: 'sem data', dados: { dataAlvo: undefined } },
+    { problema: 'com data que não existe', dados: { dataAlvo: '2027-02-30' } },
+    { problema: 'sem valor', dados: { valorAlvoCentavos: undefined } },
+    { problema: 'com valor negativo', dados: { valorAlvoCentavos: -1 } },
+    { problema: 'com valor em texto', dados: { valorAlvoCentavos: '100' } },
+  ])('separa um plano $problema sem esconder os outros', ({ dados }) => {
+    const ruim = plano('2', '2027-01-12');
+    Object.assign(ruim.ciclos[0]!, dados);
+
+    const resumo = resumirPlanos([ruim, plano('1', '2027-01-15')], HOJE);
+
+    expect(resumo.planos.map(({ id }) => id)).toEqual(['1']);
+    expect(resumo.proxima?.id).toBe('1');
+    expect(resumo.totalCentavos).toBe(100);
+    expect(resumo.incompletos).toEqual(['Plano 2']);
+  });
+
+  it('avisa uma vez de um plano sem ciclo ou com vários ciclos incompletos', () => {
+    const semCiclo = { ...plano('1', '2027-01-15'), ciclos: [] };
+    const varios = plano('2', '');
+    varios.ciclos.push({ ...varios.ciclos[0]!, id: '3' });
+
+    expect(resumirPlanos([semCiclo, varios], HOJE).incompletos).toEqual([
+      'Plano 1',
+      'Plano 2',
+    ]);
   });
 
   it('soma também os planos com data passada', () => {
