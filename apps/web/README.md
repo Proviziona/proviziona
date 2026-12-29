@@ -87,12 +87,14 @@ Aparece só no primeiro uso: quando não há nenhum plano e a pessoa ainda não 
 | --------------------- | ---------------------------------------------------------------------- |
 | Sem planos            | "Nenhum plano ainda" e o botão "Criar meu primeiro plano"              |
 | Com planos            | Próxima conta, total, lista e o botão "Novo plano"                     |
+| Só planos incompletos | O aviso com os nomes deles e o botão "Novo plano"                      |
 | Falha ao ler os dados | Um aviso de que os planos não puderam ser lidos e o botão "Novo plano" |
 
 - A lista segue a data alvo, da mais próxima para a mais distante. Na mesma data, vale a ordem de criação.
 - **Próxima conta:** o primeiro plano com data alvo de hoje em diante, no fuso do dispositivo. Se todas as datas já passaram, o quadro não aparece.
 - **Total:** a soma do valor alvo de todos os planos da lista.
-- **Dados incompletos:** um plano sem valor ou data válidos, como pode vir de um backup alterado, não esconde os outros. Ele fica fora da lista, da próxima conta e do total, e o dashboard avisa quais são. Nada é apagado.
+- **Dados incompletos:** um ciclo sem valor ou data válidos, como pode vir de um backup alterado, não esconde os outros. Ele fica fora da lista, da próxima conta e do total. O dashboard avisa quais planos têm um ciclo assim ou nenhum ciclo; os ciclos completos do mesmo plano continuam na lista. Nada é apagado.
+- **Sem nome:** um plano salvo sem nome aparece como "Plano sem nome".
 - O valor a guardar por mês e o progresso entram com a [#8](https://github.com/Proviziona/proviziona/issues/8).
 
 ### Novo plano
