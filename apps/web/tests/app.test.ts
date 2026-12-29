@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProvisionamentoRepository } from '../src/application/provisionamento-repository';
 import { ProvisionamentoService } from '../src/application/provisionamento-service';
 import type { Provisionamento } from '../src/domain/provisionamento';
-import { montarApp } from '../src/ui/app';
+import { ApresentacaoLocal } from '../src/infra/apresentacao-local';
+import { montarApp as montar } from '../src/ui/app';
 
 class RepositoryEmMemoria implements ProvisionamentoRepository {
   itens: Provisionamento[] = [];
@@ -347,6 +348,13 @@ describe('interface do aplicativo', () => {
 
     expect(valor.value).toBe('0,15');
   });
+
+  function montarApp(
+    elemento: HTMLElement,
+    servico: ProvisionamentoService,
+  ): Promise<void> {
+    return montar(elemento, servico, new ApresentacaoLocal());
+  }
 
   async function abrirDashboard(): Promise<void> {
     await montarApp(raiz, service);
