@@ -32,6 +32,15 @@ function botao(page: Page, name: string): Locator {
   return page.getByRole('button', { name, exact: true });
 }
 
+/** Abre o dashboard e espera o fim da troca, que muda o contraste medido. */
+async function comecar(page: Page): Promise<void> {
+  await botao(page, 'Começar').click();
+  await expect(page.locator('main')).toHaveCount(1);
+  await expect
+    .poll(() => page.evaluate(() => document.getAnimations().length))
+    .toBe(0);
+}
+
 function titulo(page: Page, name: string): Locator {
   return page.getByRole('heading', { level: 1, name });
 }
@@ -74,14 +83,14 @@ for (const { nome, width, height } of TAMANHOS) {
     });
 
     test('dashboard sem planos', async ({ page }) => {
-      await botao(page, 'Começar').click();
+      await comecar(page);
       await expect(titulo(page, 'Dashboard')).toBeVisible();
       expect(await violacoes(page)).toEqual([]);
       await conferirLayout(page);
     });
 
     test('novo plano', async ({ page }) => {
-      await botao(page, 'Começar').click();
+      await comecar(page);
       await botao(page, 'Criar meu primeiro plano').click();
       await expect(titulo(page, 'Novo plano')).toBeVisible();
       expect(await violacoes(page)).toEqual([]);
@@ -89,7 +98,7 @@ for (const { nome, width, height } of TAMANHOS) {
     });
 
     test('dashboard com planos, inclusive de nome longo', async ({ page }) => {
-      await botao(page, 'Começar').click();
+      await comecar(page);
       await botao(page, 'Criar meu primeiro plano').click();
       await criarPlano(page, 'IPVA');
       await botao(page, 'Novo plano').click();
@@ -117,7 +126,7 @@ test('o teclado percorre as telas, e o foco acompanha', async ({ page }) => {
 });
 
 test('criar volta ao dashboard, com o foco no título', async ({ page }) => {
-  await botao(page, 'Começar').click();
+  await comecar(page);
   await botao(page, 'Criar meu primeiro plano').click();
   await criarPlano(page, 'IPVA');
   await expect(titulo(page, 'Dashboard')).toBeFocused();
@@ -125,7 +134,7 @@ test('criar volta ao dashboard, com o foco no título', async ({ page }) => {
 });
 
 test('erro de validação', async ({ page }) => {
-  await botao(page, 'Começar').click();
+  await comecar(page);
   await botao(page, 'Criar meu primeiro plano').click();
   await criarPlano(page, ' ');
   await expect(page.getByRole('status')).toHaveText('Informe o nome do plano.');
@@ -133,7 +142,7 @@ test('erro de validação', async ({ page }) => {
 });
 
 test('recarregar abre o dashboard, com e sem planos', async ({ page }) => {
-  await botao(page, 'Começar').click();
+  await comecar(page);
   await page.reload();
   await expect(titulo(page, 'Dashboard')).toBeVisible();
   await botao(page, 'Criar meu primeiro plano').click();

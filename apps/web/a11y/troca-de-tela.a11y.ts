@@ -10,16 +10,16 @@ declare global {
   }
 }
 
-const BOTAO = 'Criar meu primeiro plano';
+const BOTAO = 'Começar';
 const HORA = new Date('2026-12-27T12:00:00Z').getTime();
 const DURACAO = 280;
 const DISTANCIA = 64;
 
 const telas = (page: Page) => page.locator('main');
 const telaInicial = (page: Page) => telas(page).filter({ hasText: BOTAO });
-const cadastro = (page: Page) =>
-  telas(page).filter({ hasText: 'Novo provisionamento' });
-const nome = (page: Page) => page.locator('input[name="nome"]');
+const dashboard = (page: Page) =>
+  telas(page).filter({ hasText: 'Nenhum plano ainda' });
+const titulo = (page: Page) => page.locator('h1', { hasText: 'Dashboard' });
 const botao = (page: Page) => page.locator('button', { hasText: BOTAO });
 
 test.beforeEach(async ({ page }) => {
@@ -57,7 +57,7 @@ async function congelarTroca(page: Page): Promise<void> {
     })
     .toBeGreaterThan(0);
   await expect(telaInicial(page)).toHaveCount(1);
-  await expect(cadastro(page)).toHaveCount(1);
+  await expect(dashboard(page)).toHaveCount(1);
 }
 
 async function tocarECongelar(page: Page): Promise<void> {
@@ -84,7 +84,7 @@ interface Medida {
 async function avancarPara(
   page: Page,
   instante: number,
-): Promise<{ inicial: Medida; cadastro: Medida }> {
+): Promise<{ inicial: Medida; dashboard: Medida }> {
   return page.evaluate((tempo) => {
     for (const animacao of document.getAnimations()) {
       animacao.pause();
@@ -98,7 +98,7 @@ async function avancarPara(
       }
       return { x: elemento.getBoundingClientRect().x, opacidade };
     };
-    return { inicial: medir('main:not(:has(form))'), cadastro: medir('form') };
+    return { inicial: medir('main.inicial'), dashboard: medir('main.tela') };
   }, instante);
 }
 
@@ -131,7 +131,7 @@ async function semRolagemLateral(page: Page): Promise<void> {
   expect({ excesso, scrollX }).toEqual({ excesso: 0, scrollX: 0 });
 }
 
-test('a tela inicial sai pela esquerda e o cadastro entra pela direita', async ({
+test('a tela inicial sai pela esquerda e o dashboard entra pela direita', async ({
   page,
 }) => {
   const inicialParada = await posicaoX(page, 'main');
@@ -142,16 +142,16 @@ test('a tela inicial sai pela esquerda e o cadastro entra pela direita', async (
   const opacidadePronta = await avancarPara(page, 200);
   const fim = await avancarPara(page, DURACAO - 1);
   await terminarTroca(page);
-  const cadastroParado = await posicaoX(page, 'form');
+  const dashboardParado = await posicaoX(page, 'main.tela');
 
   expect(comeco.inicial.x).toBeCloseTo(inicialParada, 0);
   expect(comeco.inicial.opacidade).toBe(1);
-  expect(comeco.cadastro.x).toBeCloseTo(cadastroParado + DISTANCIA, 0);
-  expect(comeco.cadastro.opacidade).toBe(0);
+  expect(comeco.dashboard.x).toBeCloseTo(dashboardParado + DISTANCIA, 0);
+  expect(comeco.dashboard.opacidade).toBe(0);
 
   for (const [medida, de, ate] of [
     [meio.inicial, inicialParada - DISTANCIA, inicialParada],
-    [meio.cadastro, cadastroParado, cadastroParado + DISTANCIA],
+    [meio.dashboard, dashboardParado, dashboardParado + DISTANCIA],
   ] as const) {
     expect(medida.x).toBeGreaterThan(de);
     expect(medida.x).toBeLessThan(ate);
@@ -160,41 +160,40 @@ test('a tela inicial sai pela esquerda e o cadastro entra pela direita', async (
   }
 
   expect(opacidadePronta.inicial.opacidade).toBe(0);
-  expect(opacidadePronta.cadastro.opacidade).toBe(1);
+  expect(opacidadePronta.dashboard.opacidade).toBe(1);
 
   expect(fim.inicial.x).toBeCloseTo(inicialParada - DISTANCIA, 0);
-  expect(fim.cadastro.x).toBeCloseTo(cadastroParado, 0);
+  expect(fim.dashboard.x).toBeCloseTo(dashboardParado, 0);
 });
 
-test('no fim da troca só resta o cadastro', async ({ page }) => {
+test('no fim da troca só resta o dashboard', async ({ page }) => {
   await tocarECongelar(page);
   await terminarTroca(page);
 
-  await expect(cadastro(page)).toHaveCount(1);
+  await expect(dashboard(page)).toHaveCount(1);
   await expect(botao(page)).toHaveCount(0);
-  await expect(nome(page)).toBeFocused();
+  await expect(titulo(page)).toBeFocused();
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
 
-test('o foco vai para Nome logo no toque', async ({ page }) => {
+test('o foco vai para o título logo no toque', async ({ page }) => {
   await pararRelogio(page);
   await botao(page).click();
 
   // O relógio continua parado: nenhum quadro nem temporizador do app rodou.
-  await expect(nome(page)).toBeFocused();
+  await expect(titulo(page)).toBeFocused();
 });
 
 test('a tela que sai não recebe foco nem é lida', async ({ page }) => {
   await tocarECongelar(page);
 
   expect(await acessiveis(page, 'heading')).toEqual([
-    'Planeje hoje. Respire amanhã.',
-    'Novo provisionamento',
-    'Seus provisionamentos',
+    'Dashboard',
+    'Nenhum plano ainda',
   ]);
   expect(await acessiveis(page, 'button')).not.toContain(BOTAO);
 
-  await expect(nome(page)).toBeFocused();
+  await expect(titulo(page)).toBeFocused();
   const focados: (string | undefined)[] = [];
   for (const tecla of [
     ...Array<string>(3).fill('Shift+Tab'),
@@ -205,7 +204,7 @@ test('a tela que sai não recebe foco nem é lida', async ({ page }) => {
       await page.evaluate(() => document.activeElement?.textContent?.trim()),
     );
   }
-  expect(focados).toContain('Criar provisionamento');
+  expect(focados).toContain('Criar meu primeiro plano');
   expect(focados).not.toContain(BOTAO);
 });
 
@@ -237,9 +236,9 @@ async function rolarAteOFim(page: Page): Promise<void> {
   expect(await rolagem(page)).toBeGreaterThan(0);
 }
 
-/** Quanto do campo Nome fica fora da área visível, na vertical. */
-const nomeEscondido = (page: Page) =>
-  nome(page).evaluate((campo) => {
+/** Quanto do título fica fora da área visível, na vertical. */
+const tituloEscondido = (page: Page) =>
+  titulo(page).evaluate((campo) => {
     const { top, bottom } = campo.getBoundingClientRect();
     return Math.max(0, -top, bottom - window.innerHeight);
   });
@@ -250,7 +249,7 @@ for (const { width, height } of [
   { width: 640, height: 360 },
 ]) {
   for (const reducedMotion of ['no-preference', 'reduce'] as const) {
-    test(`em ${width}x${height} o Nome focado fica visível (${reducedMotion})`, async ({
+    test(`em ${width}x${height} o título focado fica visível (${reducedMotion})`, async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion });
@@ -259,13 +258,13 @@ for (const { width, height } of [
       await pararRelogio(page);
       await botao(page).click();
 
-      await expect(nome(page)).toBeFocused();
-      expect(await nomeEscondido(page)).toBe(0);
+      await expect(titulo(page)).toBeFocused();
+      expect(await tituloEscondido(page)).toBe(0);
 
       await passarQuadros(page);
       await terminarTroca(page);
-      await expect(nome(page)).toBeFocused();
-      expect(await nomeEscondido(page)).toBe(0);
+      await expect(titulo(page)).toBeFocused();
+      expect(await tituloEscondido(page)).toBe(0);
     });
   }
 }
@@ -274,28 +273,28 @@ for (const { width, height } of [
   { width: 390, height: 844 },
   { width: 1280, height: 720 },
 ]) {
-  test(`em ${width}x${height} o cadastro abre no topo, com o Nome visível`, async ({
+  test(`em ${width}x${height} o dashboard abre no topo, com o título visível`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height });
     await tocarECongelar(page);
     expect(await rolagem(page)).toBe(0);
-    expect(await nomeEscondido(page)).toBe(0);
+    expect(await tituloEscondido(page)).toBe(0);
 
     await terminarTroca(page);
     expect(await rolagem(page)).toBe(0);
   });
 }
 
-test('com a tela inicial rolada até o fim, o cadastro abre no topo', async ({
+test('com a tela inicial rolada até o fim, o dashboard abre no topo', async ({
   page,
 }) => {
-  // A tela inicial não cabe nesta altura, mas o Nome cabe.
+  // A tela inicial não cabe nesta altura, mas o título cabe.
   await page.setViewportSize({ width: 390, height: 600 });
   await rolarAteOFim(page);
   await tocarECongelar(page);
   expect(await rolagem(page)).toBe(0);
-  expect(await nomeEscondido(page)).toBe(0);
+  expect(await tituloEscondido(page)).toBe(0);
 
   await terminarTroca(page);
   expect(await rolagem(page)).toBe(0);
@@ -311,9 +310,9 @@ for (const { width, height } of [
     await page.setViewportSize({ width, height });
     await tocarECongelar(page);
     const medir = () =>
-      nome(page).evaluate((campo) => ({
+      titulo(page).evaluate((campo) => ({
         scrollY: window.scrollY,
-        nome: Math.round(campo.getBoundingClientRect().y),
+        titulo: Math.round(campo.getBoundingClientRect().y),
       }));
 
     await avancarPara(page, DURACAO - 1);
@@ -331,12 +330,12 @@ test('com movimento reduzido a troca é imediata', async ({ page }) => {
   await passarQuadros(page);
 
   await expect(telas(page)).toHaveCount(1);
-  await expect(cadastro(page)).toHaveCount(1);
-  await expect(nome(page)).toBeFocused();
+  await expect(dashboard(page)).toHaveCount(1);
+  await expect(titulo(page)).toBeFocused();
   expect(await page.evaluate(() => window.animacoes.size)).toBe(0);
 });
 
-test('abrir o app não anima', async ({ page }) => {
+test('só a saída da tela inicial é animada', async ({ page }) => {
   const animacoes = () => page.evaluate(() => window.animacoes.size);
   await page.clock.runFor(1_000);
   expect(await animacoes()).toBe(0);
@@ -345,11 +344,17 @@ test('abrir o app não anima', async ({ page }) => {
     window.pausarAnimacoes = false;
   });
   await botao(page).click();
-  await nome(page).fill('IPVA');
+  await expect(telas(page)).toHaveCount(1);
+  await page.evaluate(() => window.animacoes.clear());
+
+  await page.getByRole('button', { name: 'Criar meu primeiro plano' }).click();
+  await page.locator('input[name="nome"]').fill('IPVA');
   await page.locator('input[name="valor"]').fill('1500,00');
   await page.locator('input[name="dataAlvo"]').fill('2027-01-15');
-  await page.getByRole('button', { name: 'Criar provisionamento' }).click();
+  await page.getByRole('button', { name: 'Criar plano' }).click();
   await expect(page.getByRole('listitem')).toHaveCount(1);
+  await page.clock.runFor(1_000);
+  expect(await animacoes()).toBe(0);
 
   await page.reload();
   await expect(page.getByRole('listitem')).toHaveCount(1);
@@ -369,8 +374,25 @@ test('toques repetidos no botão não duplicam nada', async ({ page }) => {
   await page.mouse.click(x + width / 2, y + height / 2);
   await terminarTroca(page);
 
-  await expect(cadastro(page)).toHaveCount(1);
+  await expect(dashboard(page)).toHaveCount(1);
   await expect(page.locator('h1')).toHaveCount(1);
-  await expect(page.locator('form')).toHaveCount(1);
   expect(erros).toEqual([]);
+});
+
+test('o novo plano abre no topo, mesmo com o dashboard rolado', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    window.pausarAnimacoes = false;
+  });
+  await page.setViewportSize({ width: 640, height: 240 });
+  await botao(page).click();
+  await expect(telas(page)).toHaveCount(1);
+  await rolarAteOFim(page);
+
+  await page.getByRole('button', { name: 'Criar meu primeiro plano' }).click();
+  await page.getByRole('button', { name: 'Voltar ao dashboard' }).click();
+
+  await expect(titulo(page)).toBeFocused();
+  expect(await rolagem(page)).toBe(0);
 });

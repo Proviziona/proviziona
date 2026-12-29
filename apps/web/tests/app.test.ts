@@ -308,6 +308,8 @@ describe('interface do aplicativo', () => {
   async function abrirDashboard(): Promise<void> {
     await montarApp(raiz, service);
     await tocar(COMECAR);
+    // A tela inicial só sai do documento no fim da animação.
+    await vi.waitFor(() => expect(botao(COMECAR)).toBeUndefined());
   }
 
   async function abrirCadastro(): Promise<void> {
