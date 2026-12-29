@@ -58,7 +58,11 @@ export function criarCiclo(
 
 /** Um ciclo lido do dispositivo pode ter vindo de um backup alterado. */
 export function cicloEstaCompleto(ciclo: Ciclo): boolean {
-  return valorEhValido(ciclo.valorAlvoCentavos) && dataEhValida(ciclo.dataAlvo);
+  return (
+    valorEhValido(ciclo.valorAlvoCentavos) &&
+    typeof ciclo.dataAlvo === 'string' &&
+    dataEhValida(ciclo.dataAlvo)
+  );
 }
 
 function valorEhValido(centavos: number): boolean {

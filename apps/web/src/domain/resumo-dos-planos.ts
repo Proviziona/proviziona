@@ -19,8 +19,10 @@ export function resumirPlanos(
   hoje: string,
 ): ResumoDosPlanos {
   const planos = itens
-    .flatMap(({ nome, ciclos }) =>
-      ciclos.filter(cicloEstaCompleto).map((ciclo) => ({ ...ciclo, nome })),
+    .flatMap((plano) =>
+      plano.ciclos
+        .filter(cicloEstaCompleto)
+        .map((ciclo) => ({ ...ciclo, nome: nomeDoPlano(plano) })),
     )
     .sort(
       (a, b) =>
@@ -33,13 +35,18 @@ export function resumirPlanos(
       .filter(
         ({ ciclos }) => !ciclos.length || !ciclos.every(cicloEstaCompleto),
       )
-      .map(({ nome }) => nome),
+      .map(nomeDoPlano),
     proxima: planos.find(({ dataAlvo }) => dataAlvo >= hoje),
     totalCentavos: planos.reduce(
       (total, { valorAlvoCentavos }) => total + valorAlvoCentavos,
       0,
     ),
   };
+}
+
+/** O nome pode faltar em um backup alterado. */
+function nomeDoPlano({ nome }: { nome?: string }): string {
+  return nome?.trim() || 'Plano sem nome';
 }
 
 function comparar(a: string, b: string): number {
