@@ -8,6 +8,41 @@ Executar a partir da raiz do repositório. É preciso ter Docker, Git, `flock` e
 | `1` | Uma verificação falhou, ou o script recusou ou não conseguiu continuar |
 | `2` | Uso errado |
 
+## nova-tarefa
+
+Cria a branch e a worktree de uma issue, põe a issue em In progress e a `ScriptPlayerAgent` como responsável. Executar como `ScriptPlayerAgent`, porque os apps dos papéis não mudam o status.
+
+```bash
+tools/dev/nova-tarefa.sh 142 feat/nova-tarefa
+tools/dev/nova-tarefa.sh 162 fix/leitura --base feat/ciclos  # parte de um PR ainda aberto
+```
+
+- A branch tem o formato `tipo/nome-curto`, com os mesmos tipos do título de PR.
+- A worktree parte da versão da base que está no GitHub, sem alterar a pasta principal. Ela fica em `PROVIZIONA_WORKTREES` ou, sem essa variável, em `worktrees`, ao lado da pasta principal.
+- Recusa issue fechada, branch que já existe, aqui ou no GitHub, e pasta que já existe.
+- Se só o GitHub falhar no fim, a worktree fica pronta, e o script avisa o que faltou.
+
+## commitar
+
+Faz o commit da etapa de um papel. O papel vem da identidade definida pelo `agente.sh`.
+
+```bash
+tools/agentes/agente.sh docs tools/dev/commitar.sh 142 "docs: descreve o ciclo"
+tools/agentes/agente.sh testes tools/dev/commitar.sh 142 "test: cobre o ciclo"
+tools/agentes/agente.sh dev tools/dev/commitar.sh 142 "feat: adiciona o ciclo"
+```
+
+| Papel | Arquivos | Tipos |
+|---|---|---|
+| `docs` | `*.md` | `docs` |
+| `testes` | Pastas `tests` e `a11y`, e arquivos `*.test.*` | `test` |
+| `dev` | Os outros | `feat`, `fix`, `refactor`, `chore` e `ci` |
+
+- Entram só os arquivos do papel. Os outros ficam como estão, e o script os lista. Se nenhum for do papel, recusa.
+- A mensagem termina com `Refs #N`.
+- Na etapa `testes`, roda os testes antes e só faz o commit se eles falharem, porque o código ainda não existe. Para testes que devem passar, como os de um comportamento que já existe, usar `--passam`: o script exige que passem.
+- Os testes em `a11y` rodam só no `verificar.sh`. Quando só eles mudam, o script avisa que não os conferiu.
+
 ## verificar
 
 Roda as mesmas verificações da CI. A CI chama este script, para não haver duas listas.
@@ -16,6 +51,7 @@ Roda as mesmas verificações da CI. A CI chama este script, para não haver dua
 tools/dev/verificar.sh             # só as partes que mudaram
 tools/dev/verificar.sh app agentes # as partes informadas
 tools/dev/verificar.sh --tudo      # todas as partes
+tools/dev/verificar.sh --testes app # só a instalação e os testes, sem registrar
 ```
 
 | Parte | Pasta | Verificações |
@@ -50,6 +86,7 @@ O arquivo do `--corpo` fica fora da pasta do projeto. Dentro dela, ele conta com
 | `ISSUE` | Número da issue. Obrigatório |
 | `--titulo` | Título no formato `tipo: descrição`. Obrigatório |
 | `--corpo` | Arquivo com o texto do PR. Obrigatório |
+| `--base` | Branch de destino, para um PR que depende de outro. O padrão é `main`; num PR que já existe, a base só muda com esta opção |
 | `--refs` | Liga com `Refs #N`, sem fechar a issue. O padrão é `Closes #N` |
 | `--label` | Label a mais. Pode ser repetida |
 | `--pronto` | Abre pronto para revisão. O padrão é rascunho |
