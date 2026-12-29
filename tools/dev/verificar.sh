@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Roda as verificações da CI. Uso: verificar.sh [--tudo | app|servidor|agentes|dev ...]. Veja README.md.
+# Roda as verificações da CI. Uso: verificar.sh [--testes] [--tudo | app|servidor|agentes|dev ...]. Veja README.md.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/comum.sh"
 
@@ -7,16 +7,18 @@ todas=(app servidor agentes dev)
 declare -A pastas=([app]=apps/web [servidor]=server [agentes]=tools/agentes [dev]=tools/dev)
 uid=$(id -u)
 
-uso() { echo "Uso: $0 [--tudo | ${todas[*]}]" >&2; exit 2; }
+uso() { echo "Uso: $0 [--testes] [--tudo | ${todas[*]}]" >&2; exit 2; }
 
-pedidas=()
+pedidas=() testes=''
 for argumento in "$@"; do
   case $argumento in
+    --testes) testes=1 ;;
     --tudo) pedidas=("${todas[@]}") ;;
     app | servidor | agentes | dev) pedidas+=("$argumento") ;;
     *) uso ;;
   esac
 done
+[[ -z $testes || ${#pedidas[@]} -gt 0 ]] || uso
 
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/proviziona-verificar-$uid.lock"
 flock --nonblock 9 || { echo 'Esperando outra verificação terminar.'; flock 9; }
@@ -100,6 +102,10 @@ verificar_app() {
   local pasta=apps/web:/app node=node:22-bookworm-slim playwright
   playwright=$(jq --raw-output '.devDependencies["@playwright/test"]' "$copia/apps/web/package.json")
   etapa app instalação conter host "$pasta" "$node" npm ci --ignore-scripts || return 0
+  if [ -n "$testes" ]; then
+    etapa app testes conter none "$pasta" "$node" npm test || true
+    return 0
+  fi
   etapa app check conter none "$pasta" "$node" npm run check || true
   etapa app acessibilidade conter none "$pasta" --ipc=host "mcr.microsoft.com/playwright:v$playwright-noble" npm run test:a11y || true
 }
@@ -108,9 +114,13 @@ verificar_app() {
 # O estágio `dependencies` tem o Composer e o mesmo PHP da imagem final.
 verificar_servidor() {
   local pasta=server:/app
-  etapa servidor imagem.sh "$copia/server/tests/imagem.sh" || true
+  [ -n "$testes" ] || etapa servidor imagem.sh "$copia/server/tests/imagem.sh" || true
   etapa servidor imagem docker build --network host --target dependencies --tag "$imagem:servidor" "$copia/server" || return 0
   etapa servidor instalação conter host "$pasta" "$imagem:servidor" composer install --no-interaction --no-progress --prefer-dist || return 0
+  if [ -n "$testes" ]; then
+    etapa servidor testes conter none "$pasta" "$imagem:servidor" composer test || true
+    return 0
+  fi
   etapa servidor check conter none "$pasta" "$imagem:servidor" composer check || true
 }
 
@@ -130,7 +140,8 @@ done
 
 if [ ${#partes[@]} -eq 0 ]; then echo 'Nenhuma parte mudou em relação à origin/main.'; fi
 
-# O abrir-pr.sh aproveita o resultado só se todas as partes que mudaram passaram.
+# O abrir-pr.sh aproveita o resultado só se todas as partes que mudaram passaram em todas as etapas.
+[ -z "$testes" ] || exit 0
 [ -n "$base" ] || exit 0
 for parte in "${mudadas[@]}"; do
   escolhida "$parte" || exit 0
