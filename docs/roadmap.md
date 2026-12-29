@@ -2,6 +2,8 @@
 
 O roteiro descreve ordem, não datas.
 
+A **primeira versão** sai para Android e navegador. O aplicativo Android vem do MVP local (etapa 2). O navegador depende do servidor e de contas (etapa 3) e é usado com o self-host ou com a nuvem oficial (etapas 5 e 6). O desktop vem depois. Decisão de 27/12/2026, registrada na [#138](https://github.com/Proviziona/proviziona/issues/138).
+
 ## 1. Fundação
 
 - organizar o monorepo conforme a [estrutura de pastas](architecture.md#estrutura-de-pastas);
@@ -12,7 +14,7 @@ O roteiro descreve ordem, não datas.
 
 ## 2. MVP local
 
-- guardar os dados somente nos aplicativos de celular (Android) e desktop (Windows e Linux); a ordem entre eles ainda será definida;
+- entregar o aplicativo Android, que guarda os dados no próprio celular;
 - manter o aplicativo local gratuito e completo;
 - garantir que todas as funções do MVP operem sem conta e sem conexão com servidor;
 - cadastrar e editar provisionamentos;
@@ -22,7 +24,13 @@ O roteiro descreve ordem, não datas.
 - persistir tudo em SQLite;
 - exportar e importar os dados.
 
-## 3. Sincronização
+## 3. Navegador
+
+- usar o app pelo navegador, somente online e sem guardar dados financeiros nele;
+- exigir conta e servidor, que lê e grava os dados;
+- cobrar o uso na nuvem oficial e manter grátis no self-host.
+
+## 4. Sincronização
 
 - disponibilizar conta, sincronização e múltiplos dispositivos somente por opt-in, com plano pago na nuvem oficial e sem custo no self-host;
 - usar UUID em todo registro e um log de mudanças por dispositivo, trocado pelo servidor;
@@ -34,7 +42,7 @@ O roteiro descreve ordem, não datas.
 - implementar operações idempotentes;
 - testar conflitos e uso prolongado offline.
 
-## 4. Self-host
+## 5. Self-host
 
 - publicar imagens de contêiner;
 - fornecer `docker compose up -d`;
@@ -42,21 +50,18 @@ O roteiro descreve ordem, não datas.
 - permitir configurar no aplicativo a URL do servidor;
 - manter o self-host gratuito, com a mesma API da nuvem oficial e com o MCP.
 
-## 5. Proviziona Cloud
+## 6. Proviziona Cloud
 
 - operar o mesmo servidor do self-host;
 - automatizar infraestrutura, backups e atualizações;
-- cobrar pelo que depende do servidor: sincronização, orçamento compartilhado, MCP e Open Finance;
+- cobrar pelo que depende do servidor: uso pelo navegador, sincronização, orçamento compartilhado, MCP e Open Finance;
 - definir níveis e limites dos planos pagos;
 - manter o aplicativo local completo e gratuito;
 - remover apenas os serviços de nuvem após o cancelamento, preservando dados e uso locais.
 
-## Uso pelo navegador
-
-O navegador funciona somente online e não guarda dados financeiros. Por isso, depende do servidor e de contas, e não faz parte do MVP local. O momento e as condições de acesso ainda serão definidos ([#138](https://github.com/Proviziona/proviziona/issues/138)).
-
 ## Sem ordem definida
 
+- aplicativos de desktop para Windows e Linux;
 - aplicativo para iOS;
 - orçamento compartilhado entre pessoas;
 - servidor MCP para conectar assistentes de IA ao orçamento, na nuvem oficial e no self-host;
