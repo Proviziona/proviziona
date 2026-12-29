@@ -88,7 +88,7 @@ Ao tocar em "Começar", a tela inicial desliza 64px para a esquerda e some, e o 
 - Durante a animação, a tela que sai não recebe foco nem é lida por leitores de tela. No fim, ela é removida.
 - A troca não cria rolagem lateral.
 - Só essa troca é animada. Abrir o app e ir do dashboard ao novo plano, ou voltar, é imediato.
-- Toda tela abre no topo da página.
+- Toda tela abre no topo da página. No novo plano, se o campo Nome não couber na área visível, a página rola até ele.
 
 ### Dashboard
 
