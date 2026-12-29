@@ -39,21 +39,25 @@ dono() { # ARQUIVO
   esac
 }
 
+parte_de() { # ARQUIVO
+  local parte
+  [[ $1 != apps/web/a11y/* ]] || return 0
+  for parte in "${!pastas[@]}"; do
+    if [[ $1 == "${pastas[$parte]}"/* ]]; then echo "$parte"; fi
+  done
+}
+
 arquivos=() novos=() outros=() partes=() sem_conferir=()
 incluir_parte() { [[ " ${partes[*]} " == *" $1 "* ]] || partes+=("$1"); }
 while IFS= read -r -d '' linha; do
   arquivo=${linha:3}
+  # Com --untracked-files=all, só um repositório dentro deste aparece como pasta.
+  [[ $arquivo != */ ]] || recusar "há um repositório solto em $arquivo"
   if [ "$(dono "$arquivo")" != "$papel" ]; then outros+=("$arquivo"); continue; fi
   arquivos+=("$arquivo")
   if [ "${linha:0:2}" = '??' ]; then novos+=("$arquivo"); fi
-  case $arquivo in
-    apps/web/a11y/*) sem_conferir+=("$arquivo") ;;
-    apps/web/*) incluir_parte app ;;
-    server/*) incluir_parte servidor ;;
-    tools/agentes/*) incluir_parte agentes ;;
-    tools/dev/*) incluir_parte dev ;;
-    *) sem_conferir+=("$arquivo") ;;
-  esac
+  parte=$(parte_de "$arquivo")
+  if [ -n "$parte" ]; then incluir_parte "$parte"; else sem_conferir+=("$arquivo"); fi
 done < <(git status --porcelain -z --no-renames --untracked-files=all)
 
 if [ ${#outros[@]} -gt 0 ]; then
@@ -70,8 +74,8 @@ if [ "$papel" = testes ]; then
     echo "$saida"
     if [ -n "$passam" ]; then esperado=passou; else esperado=falhou; fi
     for parte in "${partes[@]}"; do
-      if grep -q "^$esperado $parte: testes " <<<"$saida"; then continue; fi
-      grep -q "^[a-z]* $parte: testes " <<<"$saida" || recusar "os testes de $parte não chegaram a rodar"
+      if grep -q "^$esperado $parte: testes (" <<<"$saida"; then continue; fi
+      grep -q "^[a-z]* $parte: testes (" <<<"$saida" || recusar "os testes de $parte não chegaram ao fim"
       if [ -n "$passam" ]; then recusar "os testes de $parte falharam"; fi
       recusar "os testes de $parte passaram antes do código. Se for o esperado, use --passam"
     done

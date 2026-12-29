@@ -4,7 +4,6 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/comum.sh"
 
 todas=(app servidor agentes dev)
-declare -A pastas=([app]=apps/web [servidor]=server [agentes]=tools/agentes [dev]=tools/dev)
 uid=$(id -u)
 
 uso() { echo "Uso: $0 [--testes] [--tudo | ${todas[*]}]" >&2; exit 2; }
@@ -66,10 +65,13 @@ if [ $# -gt 0 ]; then partes=("${pedidas[@]}"); else partes=("${mudadas[@]}"); f
 escolhida() { [[ " ${partes[*]} " == *" $1 "* ]]; }
 
 etapa() { # PARTE DESCRICAO COMANDO [ARGUMENTOS]
-  local parte=$1 descricao=$2 inicio=$SECONDS log
+  local parte=$1 descricao=$2 inicio=$SECONDS log codigo=0
   shift 2
   log="$logs/$parte-${descricao// /-}.log"
-  if "$@" >"$log" 2>&1; then
+  "$@" >"$log" 2>&1 || codigo=$?
+  # De 125 em diante, o Docker falhou ou o comando foi interrompido: não há resultado.
+  [ "$codigo" -lt 125 ] || descricao+=' sem terminar'
+  if [ "$codigo" -eq 0 ]; then
     echo "passou $parte: $descricao ($((SECONDS - inicio))s)"
   else
     falhas=$((falhas + 1))

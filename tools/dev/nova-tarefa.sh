@@ -15,6 +15,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 [[ $issue =~ ^[1-9][0-9]*$ && -n $branch ]] || uso
+[[ ${PROVIZIONA_WORKTREES:-/} == /* ]] || recusar 'PROVIZIONA_WORKTREES precisa ser um caminho completo'
 [[ $branch =~ ^($tipos)/[a-z0-9]+(-[a-z0-9]+)*$ ]] || recusar 'a branch precisa ter o formato "tipo/nome-curto", com um dos tipos do README.md'
 
 dados=$(gh issue view "$issue" --json id,state,url) || recusar "não foi possível ler a issue #$issue"

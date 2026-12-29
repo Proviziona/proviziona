@@ -83,6 +83,10 @@ workflows=$(git rev-list --full-history "$commit" --not origin/main ${remoto:+"$
 [ -z "$workflows" ] || git diff --quiet origin/main "$commit" -- .github/workflows \
   || recusar 'há mudança em .github/workflows; a ScriptPlayerAgent precisa enviar a branch antes'
 
+if [ -n "$destino" ]; then
+  git ls-remote --exit-code origin "refs/heads/$destino" >/dev/null || recusar "a base $destino não foi encontrada no GitHub"
+fi
+
 arvore=$(git rev-parse "$commit^{tree}")
 if [ -n "$simular" ]; then
   [ -e "$(registro "$arvore")" ] || echo 'Rodaria o verificar.sh.'
