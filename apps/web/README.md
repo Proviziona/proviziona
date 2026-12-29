@@ -92,6 +92,7 @@ Aparece só no primeiro uso: quando não há nenhum plano e a pessoa ainda não 
 - A lista segue a data alvo, da mais próxima para a mais distante. Na mesma data, vale a ordem de criação.
 - **Próxima conta:** o primeiro plano com data alvo de hoje em diante, no fuso do dispositivo. Se todas as datas já passaram, o quadro não aparece.
 - **Total:** a soma do valor alvo de todos os planos da lista.
+- **Dados incompletos:** um plano sem valor ou data válidos, como pode vir de um backup alterado, não esconde os outros. Ele fica fora da lista, da próxima conta e do total, e o dashboard avisa quais são. Nada é apagado.
 - O valor a guardar por mês e o progresso entram com a [#8](https://github.com/Proviziona/proviziona/issues/8).
 
 ### Novo plano
