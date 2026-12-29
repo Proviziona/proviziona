@@ -353,6 +353,9 @@ test('só a saída da tela inicial é animada', async ({ page }) => {
   await page.locator('input[name="dataAlvo"]').fill('2027-01-15');
   await page.getByRole('button', { name: 'Criar plano' }).click();
   await expect(page.getByRole('listitem')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Novo plano' }).click();
+  await page.getByRole('button', { name: 'Voltar ao dashboard' }).click();
+  await expect(titulo(page)).toBeFocused();
   await page.clock.runFor(1_000);
   expect(await animacoes()).toBe(0);
 
@@ -379,20 +382,42 @@ test('toques repetidos no botão não duplicam nada', async ({ page }) => {
   expect(erros).toEqual([]);
 });
 
-test('o novo plano abre no topo, mesmo com o dashboard rolado', async ({
+test('o novo plano e a volta abrem no topo, mesmo com a tela rolada', async ({
   page,
 }) => {
   await page.evaluate(() => {
     window.pausarAnimacoes = false;
   });
-  await page.setViewportSize({ width: 640, height: 240 });
+  await page.setViewportSize({ width: 640, height: 300 });
   await botao(page).click();
   await expect(telas(page)).toHaveCount(1);
   await rolarAteOFim(page);
 
   await page.getByRole('button', { name: 'Criar meu primeiro plano' }).click();
+  const nome = page.locator('input[name="nome"]');
+  await expect(nome).toBeFocused();
+  await expect(nome).toBeInViewport({ ratio: 1 });
+  expect(await rolagem(page)).toBe(0);
+
+  await rolarAteOFim(page);
   await page.getByRole('button', { name: 'Voltar ao dashboard' }).click();
 
   await expect(titulo(page)).toBeFocused();
   expect(await rolagem(page)).toBe(0);
+});
+
+test('com zoom de 400%, o novo plano mostra o campo Nome inteiro', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    window.pausarAnimacoes = false;
+  });
+  await page.setViewportSize({ width: 320, height: 180 });
+  await botao(page).click();
+  await expect(telas(page)).toHaveCount(1);
+  await page.getByRole('button', { name: 'Criar meu primeiro plano' }).click();
+
+  const nome = page.locator('input[name="nome"]');
+  await expect(nome).toBeFocused();
+  await expect(nome).toBeInViewport({ ratio: 1 });
 });
