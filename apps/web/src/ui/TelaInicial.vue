@@ -40,7 +40,7 @@ defineEmits<{ comecar: [] }>();
           </p>
         </div>
         <button type="button" class="inicial-botao" @click="$emit('comecar')">
-          Criar meu primeiro plano
+          Começar
         </button>
         <p class="inicial-nota">
           Grátis e sem conta. Seus dados ficam só neste aparelho.

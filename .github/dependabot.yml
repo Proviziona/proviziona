@@ -46,3 +46,72 @@ updates:
         applies-to: version-updates
         patterns:
           - "*"
+
+  - package-ecosystem: composer
+    directory: /server
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    assignees:
+      - ScriptPlayerAgent
+    labels:
+      - dependencies
+      - "area: servidor"
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      composer-minor-e-patch:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: docker
+    directory: /server
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    assignees:
+      - ScriptPlayerAgent
+    labels:
+      - dependencies
+      - "area: servidor"
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      docker-minor-e-patch:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: docker-compose
+    directory: /server/core/compose
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    assignees:
+      - ScriptPlayerAgent
+    labels:
+      - dependencies
+      - "area: servidor"
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      docker-compose-minor-e-patch:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
