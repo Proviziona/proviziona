@@ -9,7 +9,7 @@ const TESTES_FALHAM = { DOCKER_FALHAR: 'npm test|npm run test$|node --test' };
 
 const commitar = (ambiente, papel, { args = ['142', TITULOS[papel]], extra } = {}) =>
   ambiente.executar('commitar.sh', args, { GIT_AUTHOR_NAME: `proviziona-${papel}[bot]`, ...extra });
-const noCommit = (ambiente) => ambiente.git('show', '--no-renames', '--name-only', '--format=', 'HEAD').split('\n').sort();
+const noCommit = (ambiente) => ambiente.git('-c', 'core.quotePath=false', 'show', '--no-renames', '--name-only', '--format=', 'HEAD').split('\n').sort();
 const total = (ambiente) => Number(ambiente.git('rev-list', '--count', 'HEAD'));
 
 test('cada papel commita só os próprios arquivos e lista os outros', (t) => {
