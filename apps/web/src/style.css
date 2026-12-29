@@ -442,7 +442,7 @@ button:focus-visible {
   }
 }
 
-/* Troca da tela inicial pelo cadastro. */
+/* Troca da tela inicial pelo dashboard. */
 .troca-enter-active,
 .troca-leave-active {
   transition:
@@ -465,7 +465,7 @@ button:focus-visible {
   left: 0;
   width: 100%;
 }
-/* Evita rolagem lateral enquanto o cadastro entra pela direita. */
+/* Evita rolagem lateral enquanto o dashboard entra pela direita. */
 #app:has(> .troca-enter-active) {
   overflow-x: clip;
 }
