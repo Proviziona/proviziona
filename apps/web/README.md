@@ -16,21 +16,15 @@ locais e todas as funções locais permanecem disponíveis integralmente.
 
 ## Desenvolvimento
 
-Para rodar as mesmas verificações da CI, na raiz do repositório:
-
-```sh
-tools/dev/verificar.sh app
-```
-
-São elas: formatação, lint, tipos, testes, build e acessibilidade. O script usa
-Docker e não escreve no repositório. Veja os [scripts de desenvolvimento](../../tools/dev/README.md).
-
-Os outros comandos do npm também devem ser executados em container. Para instalar
-as dependências:
+Todos os comandos devem ser executados em container:
 
 ```sh
 docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm ci
+docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run check
 ```
+
+`npm run check` executa, nesta ordem, verificação de formatação, lint,
+verificação de tipos, testes e build. Para na primeira falha.
 
 O projeto instala duas versões do TypeScript: `@typescript/native` é o TypeScript 7
 e fornece o comando `tsc`; `typescript` é a versão 6, usada pelo
@@ -70,18 +64,38 @@ O campo aceita só números e mostra o valor formatado, sem o `R$`.
 - Digitar `0` mostra `0,00`. Apagar o último dígito diferente de zero, quando o resto é zero, deixa o campo vazio.
 - O domínio continua validando o valor no envio. `converterValorParaCentavos` aceita ponto de milhar bem formado, como `1.500` e `1.500,00`, e recusa o que for ambíguo ou inválido. `0.01` e `10.50` continuam aceitos, com o ponto como decimal.
 
-## Telas
-
 ### Tela inicial
 
-Aparece quando não há nenhum provisionamento. Com ao menos um, o app abre direto no cadastro e na lista.
+Aparece só no primeiro uso: quando não há nenhum plano e a pessoa ainda não tocou em "Começar" neste dispositivo.
 
 - Apresenta o app e mostra uma ilustração de um plano mensal, identificada como "Exemplo". Os valores são fictícios e não são gravados.
-- O botão "Criar meu primeiro plano" troca a tela inicial pelo cadastro, com o foco no campo Nome. Tocar nele não grava nada.
-- Quem reabre o app sem ter cadastrado vê a tela inicial de novo.
+- O botão "Começar" abre o dashboard, com o foco no título, e registra no `localStorage` que a apresentação já foi vista. Nenhum plano é criado.
+- Quem reabre o app depois disso vai direto para o dashboard, mesmo sem planos. Se o navegador não permitir o registro, a tela inicial volta a aparecer enquanto não houver planos.
 - Recuperar um backup ainda não é possível por aqui. A opção entra depois, com a [#16](https://github.com/Proviziona/proviziona/issues/16) e a [#101](https://github.com/Proviziona/proviziona/issues/101).
 
-O componente fica em `src/ui/tela-inicial.ts`. O `src/ui/app.ts` decide qual tela mostrar.
+### Dashboard
+
+É a tela principal. Um plano é um provisionamento; as telas usam a palavra "plano".
+
+| Situação              | O que mostra                                                           |
+| --------------------- | ---------------------------------------------------------------------- |
+| Sem planos            | "Nenhum plano ainda" e o botão "Criar meu primeiro plano"              |
+| Com planos            | Próxima conta, total, lista e o botão "Novo plano"                     |
+| Falha ao ler os dados | Um aviso de que os planos não puderam ser lidos e o botão "Novo plano" |
+
+- A lista segue a data alvo, da mais próxima para a mais distante. Na mesma data, vale a ordem de criação.
+- **Próxima conta:** o primeiro plano com data alvo de hoje em diante, no fuso do dispositivo. Se todas as datas já passaram, o quadro não aparece.
+- **Total:** a soma do valor alvo de todos os planos da lista.
+- O valor a guardar por mês e o progresso entram com a [#8](https://github.com/Proviziona/proviziona/issues/8).
+
+### Novo plano
+
+- Abre pelo dashboard, com o foco no campo Nome.
+- "Criar plano" grava e volta ao dashboard, com o foco no título. Se a gravação falhar ou um campo for inválido, a tela continua aberta, com a mensagem e os dados digitados.
+- Se o plano for gravado e só a leitura da lista falhar, o dashboard avisa que ele foi salvo e que a lista não pôde ser atualizada.
+- "Voltar ao dashboard" não grava nada e descarta o que foi digitado.
+
+O `src/ui/App.vue` decide qual tela mostrar. Cada tela é um componente em `src/ui`: `TelaInicial.vue`, `TelaDashboard.vue` e `TelaNovoPlano.vue`.
 
 ## Formatação
 
@@ -91,7 +105,11 @@ O Prettier define o formato do código. Para formatar os arquivos, depois de `np
 docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run format
 ```
 
-Para só verificar, sem alterar nada, use `tools/dev/verificar.sh app`.
+Para só verificar, sem alterar nada:
+
+```sh
+docker run --rm -v "${PWD}/apps/web:/app" -w /app node:22-alpine npm run format:check
+```
 
 - A configuração fica em `.prettierrc.json` e as exclusões, em `.prettierignore`.
 - O EditorConfig cuida do básico em qualquer editor, o Prettier do formato e o ESLint da qualidade do código, sem regras de estilo.
@@ -111,11 +129,15 @@ Abra a raiz do repositório. O VS Code sugere as extensões do projeto: Prettier
 
 A CI abre o app em um navegador real e o verifica com o axe, segundo a WCAG 2.2, níveis A e AA. Qualquer violação reprova o check `Verificar app`.
 
-Para executar, use `tools/dev/verificar.sh app`.
+Para executar, depois de `npm ci`:
+
+```sh
+docker run --rm --ipc=host -v "${PWD}/apps/web:/app" -w /app mcr.microsoft.com/playwright:v1.66.1-noble npm run test:a11y
+```
 
 - Toda tela ou estado novo precisa de um caso em `a11y/`: vazio, com dados, sucesso, erro e tela estreita.
 - Uma exceção deve desativar somente a regra necessária, com a justificativa em comentário no próprio caso.
-- A imagem do navegador usa a versão de `@playwright/test` do `package.json`.
+- A versão da imagem deve ser igual à de `@playwright/test` no `package.json`.
 - A ferramenta encontra só parte dos problemas. Ordem do foco, uso com teclado, sentido dos textos e leitor de tela precisam de revisão à parte.
 
 ## Persistência
