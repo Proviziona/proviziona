@@ -119,7 +119,7 @@ test('na CI, a falha mostra o log inteiro', (t) => {
   assert.match(saida, /saída 1 de 400\b[^]*erro-simulado/);
 });
 
-test('segredos e pacotes são conferidos antes de rodar código do repositório', (t) => {
+test('segredos e pacotes são conferidos antes de rodar o código deles', (t) => {
   const ambiente = criarAmbiente(t);
   assert.equal(ambiente.verificar(['--tudo']).status, 0);
   const linhas = ambiente.execucoes().map(({ linha }) => linha);
@@ -131,9 +131,9 @@ test('segredos e pacotes são conferidos antes de rodar código do repositório'
 
   // Depois da instalação, a busca também leria os pacotes baixados.
   assert.ok(posicao(/gitleaks/) < posicao(/npm ci/));
-  assert.match(linhas[posicao(/gitleaks/)], /--network none[^]*:ro\b[^]*--redact/);
+  assert.match(linhas[posicao(/gitleaks/)], /--network none[^]*:ro\b[^]*--redact[^]*--ignore-gitleaks-allow/);
   assert.ok(posicao(/npm audit signatures/) < posicao(/npm run check/));
-  assert.ok(posicao(/composer audit/) < posicao(/composer check/));
+  assert.ok(posicao(/composer audit --locked/) < posicao(/composer install/));
 });
 
 test('imagem.sh roda antes de qualquer contêiner que possa alterá-lo', (t) => {
