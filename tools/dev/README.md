@@ -69,7 +69,7 @@ tools/dev/verificar.sh --testes app # só a instalação e os testes, sem regist
 - **Computador:** uma execução por vez para cada usuário; a próxima espera a vez, inclusive durante o `imagem.sh`. A trava é o arquivo `${XDG_RUNTIME_DIR:-/tmp}/proviziona-verificar-UID.lock`, em que `UID` é o número do usuário. A prioridade é baixa e o limite é de 3 CPUs; para mudar, definir `VERIFICAR_CPUS`. O limite vale para os contêineres das verificações, não para a construção de imagens nem para o `imagem.sh`. Na CI, não há limite.
 - **Rede:** só para baixar imagens e pacotes e para consultar as vulnerabilidades e assinaturas deles. As outras verificações rodam sem rede.
 - **Vulnerabilidades:** no app, reprova as de gravidade alta ou crítica; no servidor, todas. Uma vulnerabilidade publicada hoje pode reprovar um PR que não mexeu em pacotes: atualizar o pacote em um PR próprio.
-- **Segredos:** a busca é no conteúdo atual dos arquivos, não nos commits antigos. O valor encontrado não aparece na saída. Um segredo que já foi enviado precisa ser trocado, mesmo depois de apagado. Um alarme falso é liberado com a impressão digital (`Fingerprint`) dele em `.gitleaksignore`, na raiz.
+- **Segredos:** a busca é no conteúdo atual dos arquivos, não nos commits antigos. O gitleaks pula imagens, PDFs e arquivos como o `package-lock.json`. O valor encontrado não aparece na saída. Um segredo que já foi enviado precisa ser trocado, mesmo depois de apagado. O comentário `gitleaks:allow` não vale. Um alarme falso é liberado com a impressão digital (`Fingerprint`) dele em `.gitleaksignore`, na raiz.
 
 Quando todas as partes que mudaram passam, o script registra, fora do repositório, o conteúdo verificado. O `abrir-pr.sh` usa esse registro.
 
