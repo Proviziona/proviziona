@@ -100,11 +100,11 @@ conter() { # REDE PASTA[:ro] OPCOES_E_COMANDO...
     --volume "$copia/$pasta" --workdir /app "$@"
 }
 
-# Os downloads usam a rede do computador para não criar outra: isso derruba conexões do navegador.
 verificar_segredos() {
-  etapa segredos busca conter none .:/app:ro ghcr.io/gitleaks/gitleaks:v8.30.1 dir --no-banner --no-color --redact --verbose . || true
+  etapa segredos busca conter none .:/app:ro ghcr.io/gitleaks/gitleaks:v8.30.1 dir --no-banner --no-color --redact --ignore-gitleaks-allow --verbose . || true
 }
 
+# Os downloads usam a rede do computador para não criar outra: isso derruba conexões do navegador.
 verificar_app() {
   local pasta=apps/web:/app node=node:22-bookworm-slim playwright
   playwright=$(jq --raw-output '.devDependencies["@playwright/test"]' "$copia/apps/web/package.json")
@@ -125,12 +125,15 @@ verificar_servidor() {
   local pasta=server:/app
   [ -n "$testes" ] || etapa servidor imagem.sh "$copia/server/tests/imagem.sh" || true
   etapa servidor imagem docker build --network host --target dependencies --tag "$imagem:servidor" "$copia/server" || return 0
+  # Antes da instalação, que já executa código dos pacotes.
+  if [ -z "$testes" ]; then
+    etapa servidor vulnerabilidades conter host "$pasta" "$imagem:servidor" composer audit --locked --abandoned=report || true
+  fi
   etapa servidor instalação conter host "$pasta" "$imagem:servidor" composer install --no-interaction --no-progress --prefer-dist || return 0
   if [ -n "$testes" ]; then
     etapa servidor testes conter none "$pasta" "$imagem:servidor" composer test || true
     return 0
   fi
-  etapa servidor vulnerabilidades conter host "$pasta" "$imagem:servidor" composer audit --abandoned=report || true
   etapa servidor check conter none "$pasta" "$imagem:servidor" composer check || true
 }
 
