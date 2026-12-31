@@ -1,22 +1,21 @@
 #!/usr/bin/env bash
 # Abre ou atualiza o PR da branch atual. Uso: tools/agentes/agente.sh dev tools/dev/abrir-pr.sh ISSUE
-#   --titulo TITULO --corpo ARQUIVO [--refs] [--label LABEL]... [--pronto] [--simular]. Veja README.md.
+#   --titulo TITULO --corpo ARQUIVO [--base BRANCH] [--refs] [--label LABEL]... [--pronto] [--simular]. Veja README.md.
 set -euo pipefail
 pasta_atual=$PWD
 source "$(dirname "${BASH_SOURCE[0]}")/comum.sh"
 
 uso() {
-  echo "Uso: $0 ISSUE --titulo TITULO --corpo ARQUIVO [--refs] [--label LABEL]... [--pronto] [--simular]" >&2
+  echo "Uso: $0 ISSUE --titulo TITULO --corpo ARQUIVO [--base BRANCH] [--refs] [--label LABEL]... [--pronto] [--simular]" >&2
   exit 2
 }
-recusar() { parar "Recusado: $1."; }
 
-issue='' titulo='' arquivo='' ligacao=Closes pronto='' simular='' labels=()
+issue='' titulo='' arquivo='' destino='' ligacao=Closes pronto='' simular='' labels=()
 while [ $# -gt 0 ]; do
   case $1 in
-    --titulo | --corpo | --label)
+    --titulo | --corpo | --base | --label)
       [ $# -ge 2 ] || uso
-      case $1 in --titulo) titulo=$2 ;; --corpo) arquivo=$2 ;; --label) labels+=("$2") ;; esac
+      case $1 in --titulo) titulo=$2 ;; --corpo) arquivo=$2 ;; --base) destino=$2 ;; --label) labels+=("$2") ;; esac
       shift
       ;;
     --refs) ligacao=Refs ;;
@@ -33,7 +32,7 @@ done
 branch=$(git branch --show-current)
 [[ -n $branch && $branch != main ]] || recusar 'o PR sai de uma branch própria, não da main'
 [ -z "$(git status --porcelain)" ] || recusar 'há alteração não commitada'
-formato='^(feat|fix|docs|test|refactor|chore|ci)(\([^()]+\))?: [^[:space:]]'
+formato="^($tipos)"'(\([^()]+\))?: [^[:space:]]'
 [[ $titulo =~ $formato ]] || recusar 'o título precisa ter o formato "tipo: descrição", com um dos tipos do README.md'
 
 # Texto.
@@ -84,11 +83,15 @@ workflows=$(git rev-list --full-history "$commit" --not origin/main ${remoto:+"$
 [ -z "$workflows" ] || git diff --quiet origin/main "$commit" -- .github/workflows \
   || recusar 'há mudança em .github/workflows; a ScriptPlayerAgent precisa enviar a branch antes'
 
+if [ -n "$destino" ]; then
+  git ls-remote --exit-code origin "refs/heads/$destino" >/dev/null || recusar "a base $destino não foi encontrada no GitHub"
+fi
+
 arvore=$(git rev-parse "$commit^{tree}")
 if [ -n "$simular" ]; then
   [ -e "$(registro "$arvore")" ] || echo 'Rodaria o verificar.sh.'
   echo "Enviaria a branch $branch e $([ -n "$url" ] && echo "atualizaria $url" || echo 'abriria o PR')."
-  printf 'Título: %s\nLabels: %s\nMilestone: %s\n\n%s\n' "$titulo" "$(IFS=,; echo "${labels[*]}")" "${milestone:-nenhuma}" "$corpo"
+  printf 'Título: %s\nBase: %s\nLabels: %s\nMilestone: %s\n\n%s\n' "$titulo" "${destino:-$([ -n "$url" ] && echo 'a atual' || echo main)}" "$(IFS=,; echo "${labels[*]}")" "${milestone:-nenhuma}" "$corpo"
   exit 0
 fi
 
@@ -105,7 +108,7 @@ if [ -z "$url" ]; then
   opcoes=(--draft)
   rascunho=1
   if [ -n "$pronto" ]; then opcoes=() rascunho=''; fi
-  url=$(gh pr create --base main --head "$branch" --title "$titulo" --body-file - "${opcoes[@]}" <<<"$corpo") || parar 'O PR não foi aberto.'
+  url=$(gh pr create --base "${destino:-main}" --head "$branch" --title "$titulo" --body-file - "${opcoes[@]}" <<<"$corpo") || parar 'O PR não foi aberto.'
 elif [[ -n $pronto && -n $rascunho ]]; then
   gh pr ready "$url" >/dev/null || parar "O PR continua em rascunho: $url"
   rascunho=''
@@ -113,6 +116,7 @@ fi
 
 campos=(--title "$titulo" --body-file - --add-assignee ScriptPlayerAgent "${revisor[@]}")
 for label in "${labels[@]}"; do campos+=(--add-label "$label"); done
+[ -z "$destino" ] || campos+=(--base "$destino")
 [ -z "$milestone" ] || campos+=(--milestone "$milestone")
 gh pr edit "$url" "${campos[@]}" <<<"$corpo" >/dev/null || parar "O PR está aberto, mas faltou preencher os dados. Execute de novo: $url"
 
