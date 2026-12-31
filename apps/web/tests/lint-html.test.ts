@@ -65,6 +65,9 @@ describe('lint de HTML em string', { timeout: 30_000 }, () => {
     "document['write'](valor);",
     'document[`write`](valor);',
     'window.document.writeln(valor);',
+    '(document as Document).write(valor);',
+    'elemento.ownerDocument.write(valor);',
+    "elemento.querySelector('iframe')!.contentDocument!.write(valor);",
     "elemento.setAttribute('srcdoc', valor);",
   ];
 
@@ -105,6 +108,14 @@ describe('lint de HTML em string', { timeout: 30_000 }, () => {
       );
     },
   );
+
+  it('reprova o atributo em .tsx', async () => {
+    const codigo = `export function Exemplo(valor: string) {
+  return <p innerHTML={valor}></p>;
+}
+`;
+    expect(await erros('src/ui/exemplo.tsx', codigo)).toEqual(umErroNaLinha(2));
+  });
 
   it.each([
     ['src/ui/exemplo.ts', emTs('elemento.textContent = valor;')],
