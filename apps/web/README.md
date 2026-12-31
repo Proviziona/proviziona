@@ -43,7 +43,7 @@ As telas são componentes Vue em `src/ui`, em arquivos `.vue` com `<script setup
 
 - `montarApp(elemento, service)`, em `src/ui/app.ts`, continua sendo a entrada: monta as telas no elemento e recebe o serviço pronto.
 - `npm run typecheck` e `npm run build` usam o `vue-tsc`, que verifica os tipos também dentro dos `.vue`.
-- O lint reprova HTML em string em `src/`, inclusive nos `.vue`: `innerHTML`, `outerHTML`, `insertAdjacentHTML` e `v-html`. Para mostrar um texto, use `{{ }}`, que o Vue já escapa.
+- O lint reprova HTML em string em `src/`, nos `.vue` e em qualquer arquivo JavaScript ou TypeScript: `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `setHTMLUnsafe`, `parseHTMLUnsafe`, `createContextualFragment`, `DOMParser`, `document.write`, `document.writeln`, `srcdoc` e `v-html`. O nome entre colchetes, como em `` elemento[`innerHTML`] ``, também é reprovado; um nome montado durante a execução não é detectado. Para mostrar um texto, use `{{ }}`, que o Vue já escapa.
 
 ### Campo Valor alvo
 
