@@ -2,13 +2,14 @@
 // Docker falso: registra as chamadas em $FALSO/docker.jsonl e guarda em
 // $FALSO/criados os volumes e contêineres que ainda não foram removidos.
 // DOCKER_FALHAR: expressão regular; a chamada que combina com ela falha.
+// DOCKER_CODIGO: código de saída dessa falha; o padrão é 1.
 // DOCKER_GANCHO: comando executado durante o primeiro `run`.
 // DOCKER_ESPERAR: o `run` só termina ao receber um sinal.
 const { execSync } = require('node:child_process');
 const fs = require('node:fs');
 const { join } = require('node:path');
 
-const { FALSO, DOCKER_FALHAR, DOCKER_GANCHO, DOCKER_ESPERAR } = process.env;
+const { FALSO, DOCKER_FALHAR, DOCKER_CODIGO, DOCKER_GANCHO, DOCKER_ESPERAR } = process.env;
 const args = process.argv.slice(2);
 const linha = args.join(' ');
 const registrar = (dados) => fs.appendFileSync(join(FALSO, 'docker.jsonl'), `${JSON.stringify(dados)}\n`);
@@ -35,7 +36,7 @@ function montagens() {
   return [...curtas, ...longas].filter(({ origem }) => origem);
 }
 
-const chamada = { args, linha };
+const chamada = { args, linha, comToken: 'GH_TOKEN' in process.env };
 if (['run', 'create'].includes(args[0])) {
   chamada.pastas = [];
   for (const { origem, leitura } of montagens()) {
@@ -83,6 +84,6 @@ if (['run', 'exec', 'build'].includes(args[0])) {
       if (!DOCKER_FALHAR || !new RegExp(DOCKER_FALHAR).test(linha)) sair(0);
       for (let n = 1; n <= 400; n++) console.log(`saída ${n} de 400`);
       console.error('erro-simulado');
-      sair(1);
+      sair(Number(DOCKER_CODIGO ?? 1));
     }, 100);
 }

@@ -12,7 +12,7 @@ O projeto está em fase inicial. Este repositório contém a fundação técnica
 
 ## Princípios
 
-- **Local-first e offline-first:** os aplicativos de celular e desktop devem funcionar normalmente sem internet. O navegador é somente online e não guarda dados.
+- **Local-first e offline-first:** os aplicativos de celular e desktop devem funcionar normalmente sem internet. O navegador é somente online e não guarda dados. A primeira versão sai para Android e navegador.
 - **Dados sob controle do usuário:** exportação e self-host fazem parte do produto.
 - **Grátis de verdade:** as funções principais e o uso local não terão limitações artificiais.
 - **Uma API, duas opções:** Proviziona Cloud e servidores self-hosted usarão a mesma API; o self-host é gratuito.

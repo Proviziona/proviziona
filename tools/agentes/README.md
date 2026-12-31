@@ -40,7 +40,7 @@ A regra vale para desenvolvimento, testes e análises. O objetivo é ter resulta
 - Os agentes ficam com as decisões e o uso das ferramentas: escolher o que fazer, preencher o que é específico da tarefa e avaliar o que exige julgamento.
 - Os testes são scripts. Um agente pode escrever um teste, mas o resultado vem da execução dele, não da leitura do código.
 
-Os scripts de desenvolvimento ficam em [`tools/dev/`](../dev/README.md): `verificar.sh` roda as mesmas verificações da CI, e `abrir-pr.sh` abre o PR com labels, milestone, responsável e revisor e avisa o status que falta pôr na issue. As próximas verificações e os outros scripts estão propostos na [#142](https://github.com/Proviziona/proviziona/issues/142), inclusive os que medem código duplicado, código sem uso, complexidade e dependências entre camadas.
+Os scripts de desenvolvimento ficam em [`tools/dev/`](../dev/README.md): `nova-tarefa.sh` cria a branch e a worktree de uma issue, `commitar.sh` faz o commit de cada papel, `verificar.sh` roda as mesmas verificações da CI, e `abrir-pr.sh` abre o PR com labels, milestone, responsável e revisor e avisa o status que falta pôr na issue. As próximas verificações e os outros scripts estão propostos na [#142](https://github.com/Proviziona/proviziona/issues/142), inclusive os que medem código duplicado, código sem uso, complexidade e dependências entre camadas.
 
 ## Criar os apps
 
