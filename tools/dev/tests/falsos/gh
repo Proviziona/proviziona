@@ -1,6 +1,7 @@
 #!/usr/local/bin/node
 // GitHub falso: o estado fica em $FALSO/github.json. Atende só a `issue view` e
-// a `pr list|view|create|edit|ready`; qualquer outro comando falha.
+// a `pr list|view|create|edit|ready`, a `issue edit` e a mudança de status da
+// issue por `api graphql`; qualquer outro comando falha.
 // Cada PR guarda em `pedidos` todos os revisores pedidos, inclusive repetidos.
 // GH_FALHAR: expressão regular; a chamada que combina com ela falha.
 const { execFileSync } = require('node:child_process');
@@ -58,6 +59,16 @@ function acharPr() {
 
 if (recurso === 'issue' && acao === 'view') {
   mostrar(estado.issues.find((i) => String(i.number) === posicionais[0]) ?? falhar('Could not resolve to an issue'));
+} else if (recurso === 'issue' && acao === 'edit') {
+  const issue = estado.issues.find((i) => String(i.number) === posicionais[0]) ?? falhar('Could not resolve to an issue');
+  issue.assignees = juntar(issue.assignees ?? [], lista('add-assignee'));
+  salvar();
+} else if (recurso === 'api' && acao === 'graphql') {
+  const campos = Object.fromEntries(args.flatMap((a, i) => (a === '-f' ? [args[i + 1].split(/=([^]*)/)] : [])));
+  if (!/setIssueStatus/.test(campos.query)) falhar('gh falso: consulta não prevista');
+  const issue = estado.issues.find(({ id }) => id === campos.issue) ?? falhar('Could not resolve to a node');
+  issue.status = campos.status;
+  salvar();
 } else if (recurso === 'pr' && acao === 'list') {
   const estadoPedido = (ultimo('state') ?? 'open').toUpperCase();
   mostrar(
@@ -94,6 +105,7 @@ if (recurso === 'issue' && acao === 'view') {
 } else if (recurso === 'pr' && acao === 'edit') {
   const pr = acharPr();
   pr.title = ultimo('title') ?? pr.title;
+  pr.baseRefName = ultimo('base') ?? pr.baseRefName;
   pr.body = corpo() ?? pr.body;
   pr.milestone = ultimo('milestone') ?? pr.milestone;
   pr.labels = juntar(pr.labels, lista('add-label')).filter((l) => !lista('remove-label').includes(l));
