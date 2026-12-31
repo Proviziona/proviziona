@@ -158,3 +158,17 @@ test('limita a CPU no computador, mas não na CI', (t) => {
   assert.deepEqual(limites({ VERIFICAR_CPUS: '1' }), new Set(['1']));
   assert.deepEqual(limites({ CI: 'true' }), new Set([undefined]));
 });
+
+test('--testes roda só a instalação e os testes, sem registrar o resultado', (t) => {
+  const ambiente = criarAmbiente(t);
+  ambiente.commitar('apps/web/novo.ts');
+  const { status, saida } = ambiente.verificar(['--testes', 'app', 'agentes']);
+
+  assert.equal(status, 0, saida);
+  assert.deepEqual(resultados(saida), { app: ['passou', 'passou'], agentes: ['passou'] });
+  assert.match(saida, /^passou app: testes/m);
+  assert.ok(!ambiente.execucoes().some(({ linha }) => /npm run check|test:a11y/.test(linha)));
+  const completo = ambiente.abrirPr();
+  assert.equal(completo.status, 0, completo.saida);
+  assert.match(completo.saida, /passou app: check/);
+});
