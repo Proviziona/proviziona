@@ -63,6 +63,7 @@ describe('lint de HTML em string', { timeout: 30_000 }, () => {
     "new DOMParser().parseFromString(valor, 'text/html');",
     'document.write(valor);',
     "document['write'](valor);",
+    'document[`write`](valor);',
     'window.document.writeln(valor);',
     "elemento.setAttribute('srcdoc', valor);",
   ];
