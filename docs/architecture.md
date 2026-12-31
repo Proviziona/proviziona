@@ -34,7 +34,11 @@ flowchart TD
 | Desktop: Windows e Linux | Sim, em SQLite | Sim |
 | Navegador | Não | Não |
 
-Decisão de 27/12/2026, registrada na [#138](https://github.com/Proviziona/proviziona/issues/138). Ela substitui o plano de guardar os dados em SQLite no navegador. No navegador, os dados são lidos e gravados pelo servidor. As funções locais descritas neste documento se referem aos aplicativos de celular e desktop.
+Decisão de 27/12/2026, registrada na [#138](https://github.com/Proviziona/proviziona/issues/138). Ela substitui o plano de guardar os dados em SQLite no navegador. No navegador, os dados são lidos e gravados pelo servidor, com conta: na nuvem oficial, o uso é pago; no self-host, é grátis.
+
+A primeira versão sai para Android e navegador. O desktop e o iOS vêm depois.
+
+As funções locais descritas neste documento se referem aos aplicativos de celular e desktop.
 
 O código atual de `apps/web` ainda guarda os dados no navegador e será ajustado.
 
@@ -91,6 +95,7 @@ O aplicativo local é gratuito e completo. É pago, na nuvem oficial, somente o 
 | Recurso | App local | Nuvem oficial | Self-host |
 |---|---|---|---|
 | Funções locais | Grátis | Grátis | Grátis |
+| Uso pelo navegador | — | Pago | Grátis |
 | Sincronização entre dispositivos | — | Pago | Grátis |
 | Orçamento compartilhado | — | Pago | Grátis |
 | MCP para conectar IA ao orçamento | — | Pago | Grátis |
@@ -178,6 +183,6 @@ Autenticação, permissões de conta e associação de dispositivos pertencem ao
 - criptografia adicional de dados sincronizados;
 - estratégia de migração do banco local e do protocolo;
 - disponibilidade do Open Finance no self-host;
-- acesso pelo navegador: se é pago na nuvem oficial e se funciona com o self-host.
+- acesso aos dados de quem usa só o navegador e cancela o plano da nuvem oficial.
 
 Essas decisões devem ser registradas conforme forem implementadas e testadas.

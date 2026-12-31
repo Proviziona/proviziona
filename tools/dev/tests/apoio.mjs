@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 const pastaDosScripts = join(import.meta.dirname, '..');
 
 export const ISSUE = {
+  id: 'I_142',
   number: 142,
   title: 'Issue de teste',
   state: 'OPEN',
@@ -88,6 +89,8 @@ export function criarAmbiente(t) {
       spawnSync('bash', [caminho('abrir-pr.sh'), ...args, '--corpo', arquivo, ...opcoes], { cwd: repo, env: { ...env, ...extra }, encoding: 'utf8', timeout: 60_000 }),
     );
   };
+  const executar = (script, args, extra = {}) =>
+    resultado(spawnSync('bash', [caminho(script), ...args], { cwd: repo, env: { ...env, ...extra }, encoding: 'utf8', timeout: 60_000 }));
   /** Inicia o verificar.sh em um grupo de processos próprio, como em um terminal. */
   const iniciarVerificar = (args = [], extra = {}) => {
     const processo = spawn('bash', [caminho('verificar.sh'), ...args], { cwd: repo, env: { ...env, ...extra }, detached: true, stdio: 'ignore' });
@@ -111,12 +114,14 @@ export function criarAmbiente(t) {
     gravarGithub,
     verificar,
     abrirPr,
+    executar,
     iniciarVerificar,
     registros,
     /** Chamadas do Docker que executam algo. */
     execucoes: () => registros().filter(({ args }) => ['run', 'exec', 'build'].includes(args?.[0])),
     criados: () => readdirSync(join(falso, 'criados')),
     prs: () => JSON.parse(readFileSync(join(falso, 'github.json'), 'utf8')).prs,
+    issue: () => JSON.parse(readFileSync(join(falso, 'github.json'), 'utf8')).issues[0],
     enviado: (branch = 'feat/teste') => git('ls-remote', 'origin', `refs/heads/${branch}`).split('\t')[0],
   };
 }
