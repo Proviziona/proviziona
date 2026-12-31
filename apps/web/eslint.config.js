@@ -13,12 +13,21 @@ const formas = (nome, campo = '') => [
   `Literal${campo}[value=${nome}]`,
   `TemplateLiteral${campo}[expressions.length=0] > TemplateElement[value.cooked=${nome}]`,
 ];
+// "write" é um nome comum: só conta quando vem de um document.
+const documento = '/^(document|ownerDocument|contentDocument)$/';
+const donos = [
+  'object.name',
+  'object.property.name',
+  // Com "!" ou "as", o TypeScript põe um nível a mais: x.contentDocument!.write.
+  'object.expression.name',
+  'object.expression.property.name',
+];
 const htmlNoCodigo = [
   ...formas(nomes),
-  // "write" é um nome comum: só conta em document.write e window.document.write.
-  ...['object.name', 'object.property.name'].flatMap((dono) =>
+  `JSXIdentifier[name=${nomes}]`,
+  ...donos.flatMap((dono) =>
     formas(escrita, '.property').map(
-      (forma) => `MemberExpression[${dono}="document"] > ${forma}`,
+      (forma) => `MemberExpression[${dono}=${documento}] > ${forma}`,
     ),
   ),
 ].map((selector) => ({ selector, message }));
