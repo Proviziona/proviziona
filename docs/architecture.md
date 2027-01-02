@@ -105,6 +105,16 @@ A disponibilidade do Open Finance no self-host está em aberto porque depende de
 
 O cancelamento do plano encerra os serviços de nuvem, mas não remove, bloqueia nem limita os dados e as funções locais. Os níveis, limites e demais condições dos planos serão definidos futuramente.
 
+### Cancelamento de quem usa só o navegador
+
+Quem usa só o navegador não tem cópia dos dados em um aparelho. Por isso, na nuvem oficial, o cancelamento segue estas regras. Decisão de 02/01/2027, registrada na [#180](https://github.com/Proviziona/proviziona/issues/180).
+
+- **Por 90 dias depois do fim do plano:** a pessoa entra na conta, consulta os dados e os exporta. Não cria, edita nem exclui nada.
+- **Depois dos 90 dias:** os dados são apagados do servidor, com aviso por e-mail antes.
+- **Exportação:** fica sempre disponível enquanto os dados estão no servidor, com o plano ativo ou cancelado. Assim, a pessoa pode passar para um servidor próprio ou para o aplicativo.
+
+O self-host não tem plano nem esse prazo.
+
 ## Banco de dados
 
 O servidor usa **PostgreSQL**; MySQL foi a alternativa considerada. O aplicativo continua usando SQLite local. Decisão de 26/12/2026.
@@ -161,7 +171,6 @@ Autenticação, permissões de conta e associação de dispositivos pertencem ao
 - política detalhada de resolução de conflitos;
 - criptografia adicional de dados sincronizados;
 - estratégia de migração do banco local e do protocolo;
-- disponibilidade do Open Finance no self-host;
-- acesso aos dados de quem usa só o navegador e cancela o plano da nuvem oficial.
+- disponibilidade do Open Finance no self-host.
 
 Essas decisões devem ser registradas conforme forem implementadas e testadas.

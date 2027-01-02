@@ -28,7 +28,8 @@ A **primeira versão** sai para Android e navegador. O aplicativo Android vem do
 
 - usar o app pelo navegador, somente online e sem guardar dados financeiros nele;
 - exigir conta e servidor, que lê e grava os dados;
-- cobrar o uso na nuvem oficial e manter grátis no self-host.
+- cobrar o uso na nuvem oficial e manter grátis no self-host;
+- exportar os dados pelo navegador a qualquer momento.
 
 ## 4. Sincronização
 
@@ -57,7 +58,8 @@ A **primeira versão** sai para Android e navegador. O aplicativo Android vem do
 - cobrar pelo que depende do servidor: uso pelo navegador, sincronização, orçamento compartilhado, MCP e Open Finance;
 - definir níveis e limites dos planos pagos;
 - manter o aplicativo local completo e gratuito;
-- remover apenas os serviços de nuvem após o cancelamento, preservando dados e uso locais.
+- remover apenas os serviços de nuvem após o cancelamento, preservando dados e uso locais;
+- manter a consulta e a exportação por 90 dias para quem cancela e usa só o navegador.
 
 ## Sem ordem definida
 
