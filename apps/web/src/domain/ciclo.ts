@@ -37,10 +37,7 @@ export function criarCiclo(
     throw new ErroDeValidacao('Informe o nome do ciclo.');
   }
 
-  if (
-    !Number.isSafeInteger(entrada.valorAlvoCentavos) ||
-    entrada.valorAlvoCentavos <= 0
-  ) {
+  if (!valorEhValido(entrada.valorAlvoCentavos)) {
     throw new ErroDeValidacao('Informe um valor maior que zero.');
   }
 
@@ -57,6 +54,19 @@ export function criarCiclo(
     recorrente: entrada.recorrente,
     criadoEm: dependencias.agora().toISOString(),
   };
+}
+
+/** Um ciclo lido do dispositivo pode ter vindo de um backup alterado. */
+export function cicloEstaCompleto(ciclo: Ciclo): boolean {
+  return (
+    valorEhValido(ciclo.valorAlvoCentavos) &&
+    typeof ciclo.dataAlvo === 'string' &&
+    dataEhValida(ciclo.dataAlvo)
+  );
+}
+
+function valorEhValido(centavos: number): boolean {
+  return Number.isSafeInteger(centavos) && centavos > 0;
 }
 
 function dataEhValida(data: string): boolean {

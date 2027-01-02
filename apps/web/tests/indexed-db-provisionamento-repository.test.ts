@@ -115,6 +115,22 @@ describe('IndexedDbProvisionamentoRepository', () => {
     );
   });
 
+  it('lista tudo mesmo com registros sem data', async () => {
+    const semData = { ...ipva2027, dataAlvo: undefined } as unknown as Ciclo;
+    const semRegistro = {
+      ...seguro,
+      criadoEm: undefined,
+    } as unknown as Provisionamento;
+    await repository.salvar(ipva, semData);
+    await repository.salvar(ipva, ipva2028);
+    await repository.salvar(semRegistro, seguro2027);
+
+    const itens = await repository.listar();
+
+    expect(itens).toHaveLength(2);
+    expect(itens.flatMap(({ ciclos }) => ciclos)).toHaveLength(3);
+  });
+
   it('lista os ciclos por data-alvo', async () => {
     // O banco lê por ID; por isso, o ID também está fora da ordem das datas.
     const ultimo = { ...ipva2028, id: 'ciclo-0' };

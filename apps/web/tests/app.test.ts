@@ -135,6 +135,29 @@ describe('interface do aplicativo', () => {
     expect(raiz.textContent).toMatch(/Total: R\$\s3\.100,00/);
   });
 
+  it('avisa de um plano incompleto e mostra os outros', async () => {
+    await salvarPlano('Seguro', 240_000, '2027-08-10');
+    await salvarPlano('IPVA', 120_000, '2027-01-15');
+    Object.assign(repository.itens[0]!.ciclos[0]!, { dataAlvo: undefined });
+
+    await montarApp(raiz, service);
+
+    expect(planos()).toHaveLength(1);
+    expect(obter('.aviso').textContent).toContain('Seguro');
+    expect(raiz.textContent).not.toContain(SEM_PLANOS);
+  });
+
+  it('só com planos incompletos, avisa e não mostra a lista', async () => {
+    await salvarPlano('Seguro', 240_000, '2027-08-10');
+    repository.itens[0]!.ciclos = [];
+
+    await montarApp(raiz, service);
+
+    expect(obter('.aviso').textContent).toContain('Seguro');
+    expect(raiz.querySelector('ul')).toBeNull();
+    expect(botao(NOVO_PLANO)).toBeDefined();
+  });
+
   it('com todas as datas passadas, não mostra a próxima conta', async () => {
     await salvarPlano('Matrícula', 60_000, '2027-01-09');
 

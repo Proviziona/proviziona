@@ -40,6 +40,11 @@ onMounted(() => {
 
     <p v-if="aviso" class="aviso" role="alert">{{ aviso }}</p>
 
+    <p v-if="resumo.incompletos.length" class="aviso">
+      Alguns dados destes planos não puderam ser lidos e não entram na lista nem
+      no total: {{ resumo.incompletos.join(', ') }}. Nada foi apagado.
+    </p>
+
     <section v-if="itens?.length === 0" class="sem-planos">
       <h2>Nenhum plano ainda</h2>
       <p>
@@ -51,7 +56,7 @@ onMounted(() => {
       </button>
     </section>
 
-    <div v-else-if="itens" class="dashboard">
+    <div v-else-if="resumo.planos.length" class="dashboard">
       <section
         v-if="resumo.proxima"
         class="proxima"
