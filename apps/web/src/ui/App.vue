@@ -2,7 +2,7 @@
 import { ref, shallowRef } from 'vue';
 import type { Apresentacao } from '../application/apresentacao';
 import type { ProvisionamentoService } from '../application/provisionamento-service';
-import type { Provisionamento } from '../domain/provisionamento';
+import type { ProvisionamentoComCiclos } from '../domain/ciclo';
 import TelaDashboard from './TelaDashboard.vue';
 import TelaInicial from './TelaInicial.vue';
 import TelaNovoPlano from './TelaNovoPlano.vue';
@@ -17,7 +17,7 @@ const FALHA_DE_LEITURA =
 
 // Fica indefinida até a primeira leitura, que decide qual tela mostrar.
 const tela = ref<'inicial' | 'dashboard' | 'novo-plano'>();
-const itens = shallowRef<Provisionamento[]>();
+const itens = shallowRef<ProvisionamentoComCiclos[]>();
 const aviso = ref('');
 const anuncio = ref('');
 // Ao abrir o app, o foco fica onde o navegador o deixou.

@@ -1,20 +1,23 @@
-import type { Provisionamento } from './provisionamento';
+import type { Ciclo, ProvisionamentoComCiclos } from './ciclo';
 
 export interface ResumoDosPlanos {
-  planos: Provisionamento[];
-  proxima: Provisionamento | undefined;
+  /** Um por ciclo, com o nome do provisionamento. */
+  planos: Ciclo[];
+  proxima: Ciclo | undefined;
   totalCentavos: number;
 }
 
 /** `hoje` usa o mesmo formato de `dataAlvo`: AAAA-MM-DD. */
 export function resumirPlanos(
-  itens: readonly Provisionamento[],
+  itens: readonly ProvisionamentoComCiclos[],
   hoje: string,
 ): ResumoDosPlanos {
-  const planos = [...itens].sort(
-    (a, b) =>
-      comparar(a.dataAlvo, b.dataAlvo) || comparar(a.criadoEm, b.criadoEm),
-  );
+  const planos = itens
+    .flatMap(({ nome, ciclos }) => ciclos.map((ciclo) => ({ ...ciclo, nome })))
+    .sort(
+      (a, b) =>
+        comparar(a.dataAlvo, b.dataAlvo) || comparar(a.criadoEm, b.criadoEm),
+    );
 
   return {
     planos,

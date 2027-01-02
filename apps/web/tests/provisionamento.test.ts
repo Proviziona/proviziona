@@ -11,48 +11,20 @@ const dependencias = {
 };
 
 describe('criarProvisionamento', () => {
-  it('normaliza e cria um provisionamento válido', () => {
-    expect(
-      criarProvisionamento(
-        {
-          nome: '  IPVA  ',
-          valorAlvoCentavos: 180_000,
-          dataAlvo: '2027-01-10',
-        },
-        dependencias,
-      ),
-    ).toEqual({
+  it('normaliza e cria um provisionamento só com ID, nome e data de registro', () => {
+    expect(criarProvisionamento({ nome: '  IPVA  ' }, dependencias)).toEqual({
       id: 'id-1',
       nome: 'IPVA',
-      valorAlvoCentavos: 180_000,
-      dataAlvo: '2027-01-10',
       criadoEm: '2026-08-02T12:00:00.000Z',
     });
   });
 
-  it.each([
-    {
-      entrada: { nome: ' ', valorAlvoCentavos: 100, dataAlvo: '2027-01-10' },
-      mensagem: 'Informe o nome',
-    },
-    {
-      entrada: { nome: 'IPVA', valorAlvoCentavos: 0, dataAlvo: '2027-01-10' },
-      mensagem: 'maior que zero',
-    },
-    {
-      entrada: {
-        nome: 'IPVA',
-        valorAlvoCentavos: 10.5,
-        dataAlvo: '2027-01-10',
-      },
-      mensagem: 'maior que zero',
-    },
-    {
-      entrada: { nome: 'IPVA', valorAlvoCentavos: 100, dataAlvo: '2027-02-30' },
-      mensagem: 'data válida',
-    },
-  ])('rejeita dados inválidos', ({ entrada, mensagem }) => {
-    expect(() => criarProvisionamento(entrada, dependencias)).toThrow(mensagem);
+  // O valor e a data são validados no ciclo, em ciclo.test.ts.
+  it.each(['', ' '])('rejeita o nome "%s"', (nome) => {
+    const criar = () => criarProvisionamento({ nome }, dependencias);
+
+    expect(criar).toThrow(ErroDeValidacao);
+    expect(criar).toThrow('Informe o nome do plano.');
   });
 });
 

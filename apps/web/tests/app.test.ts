@@ -1,21 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ProvisionamentoRepository } from '../src/application/provisionamento-repository';
 import { ProvisionamentoService } from '../src/application/provisionamento-service';
-import type { Provisionamento } from '../src/domain/provisionamento';
 import { ApresentacaoLocal } from '../src/infra/apresentacao-local';
 import { montarApp as montar } from '../src/ui/app';
-
-class RepositoryEmMemoria implements ProvisionamentoRepository {
-  itens: Provisionamento[] = [];
-
-  async salvar(provisionamento: Provisionamento): Promise<void> {
-    this.itens.push(provisionamento);
-  }
-
-  async listar(): Promise<Provisionamento[]> {
-    return [...this.itens];
-  }
-}
+import { RepositoryEmMemoria, sequenciaDeIds } from './repository-em-memoria';
 
 const COMECAR = 'Começar';
 const PRIMEIRO_PLANO = 'Criar meu primeiro plano';
@@ -40,9 +27,8 @@ describe('interface do aplicativo', () => {
     // O foco só funciona com a raiz no documento.
     document.body.append(raiz);
     repository = new RepositoryEmMemoria();
-    let id = 0;
     service = new ProvisionamentoService(repository, {
-      gerarId: () => `id-${++id}`,
+      gerarId: sequenciaDeIds(),
       agora: () => new Date('2026-08-02T12:00:00.000Z'),
     });
   });
@@ -127,6 +113,28 @@ describe('interface do aplicativo', () => {
     expect(botao(PRIMEIRO_PLANO)).toBeUndefined();
   });
 
+  it('mostra cada ciclo na lista, com o nome do provisionamento', async () => {
+    const { ciclos, ...ipva } = await service.criar({
+      nome: 'IPVA',
+      valorAlvoCentavos: 150_000,
+      dataAlvo: '2027-01-15',
+    });
+    await repository.salvar(ipva, {
+      ...ciclos[0]!,
+      id: 'segundo-ciclo',
+      nome: 'IPVA 2028',
+      valorAlvoCentavos: 160_000,
+      dataAlvo: '2028-01-20',
+    });
+
+    await montarApp(raiz, service);
+
+    expect(planos()).toHaveLength(2);
+    expect(planos()[0]).toMatch(/^IPVA15 de janeiro de 2027R\$\s1\.500,00$/);
+    expect(planos()[1]).toMatch(/^IPVA20 de janeiro de 2028R\$\s1\.600,00$/);
+    expect(raiz.textContent).toMatch(/Total: R\$\s3\.100,00/);
+  });
+
   it('com todas as datas passadas, não mostra a próxima conta', async () => {
     await salvarPlano('Matrícula', 60_000, '2027-01-09');
 
@@ -199,7 +207,9 @@ describe('interface do aplicativo', () => {
     preencher('input[name="valor"]', '1500,00');
     await enviar();
 
-    expect(repository.itens).toMatchObject([{ valorAlvoCentavos: 150_000 }]);
+    expect(repository.itens).toMatchObject([
+      { ciclos: [{ valorAlvoCentavos: 150_000 }] },
+    ]);
     expect(titulo()).toBe('Dashboard');
     expect(document.activeElement).toBe(obter('h1'));
     expect(planos()[0]).toContain('IPVA <2027>');
@@ -216,7 +226,9 @@ describe('interface do aplicativo', () => {
     expect(valor.value).toBe('1.500,00');
     await enviar();
 
-    expect(repository.itens).toMatchObject([{ valorAlvoCentavos: 150_000 }]);
+    expect(repository.itens).toMatchObject([
+      { ciclos: [{ valorAlvoCentavos: 150_000 }] },
+    ]);
   });
 
   it('anuncia a criação do plano, mas não a volta sem criar', async () => {

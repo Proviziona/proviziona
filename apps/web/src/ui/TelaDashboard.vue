@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, useTemplateRef } from 'vue';
-import type { Provisionamento } from '../domain/provisionamento';
+import type { ProvisionamentoComCiclos } from '../domain/ciclo';
 import { resumirPlanos } from '../domain/resumo-dos-planos';
 import { formatarData, formatarMoeda, hojeNoDispositivo } from './formatos';
 
 const props = defineProps<{
-  itens: Provisionamento[] | undefined;
+  itens: ProvisionamentoComCiclos[] | undefined;
   aviso: string;
   focarTitulo: boolean;
 }>();

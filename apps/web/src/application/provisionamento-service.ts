@@ -1,10 +1,15 @@
+import { criarCiclo, type ProvisionamentoComCiclos } from '../domain/ciclo';
 import {
   criarProvisionamento,
   type CriarProvisionamentoDependencias,
-  type NovoProvisionamento,
-  type Provisionamento,
 } from '../domain/provisionamento';
 import type { ProvisionamentoRepository } from './provisionamento-repository';
+
+export interface NovoCadastro {
+  nome: string;
+  valorAlvoCentavos: number;
+  dataAlvo: string;
+}
 
 const dependenciasPadrao: CriarProvisionamentoDependencias = {
   gerarId: () => crypto.randomUUID(),
@@ -17,13 +22,28 @@ export class ProvisionamentoService {
     private readonly dependencias = dependenciasPadrao,
   ) {}
 
-  async criar(entrada: NovoProvisionamento): Promise<Provisionamento> {
-    const provisionamento = criarProvisionamento(entrada, this.dependencias);
-    await this.repository.salvar(provisionamento);
-    return provisionamento;
+  /** Cria o provisionamento e o primeiro ciclo, com o mesmo nome. */
+  async criar(entrada: NovoCadastro): Promise<ProvisionamentoComCiclos> {
+    const provisionamento = criarProvisionamento(
+      { nome: entrada.nome },
+      this.dependencias,
+    );
+    const ciclo = criarCiclo(
+      {
+        provisionamentoId: provisionamento.id,
+        nome: provisionamento.nome,
+        valorAlvoCentavos: entrada.valorAlvoCentavos,
+        dataAlvo: entrada.dataAlvo,
+        recorrente: false,
+      },
+      this.dependencias,
+    );
+
+    await this.repository.salvar(provisionamento, ciclo);
+    return { ...provisionamento, ciclos: [ciclo] };
   }
 
-  listar(): Promise<Provisionamento[]> {
+  listar(): Promise<ProvisionamentoComCiclos[]> {
     return this.repository.listar();
   }
 }

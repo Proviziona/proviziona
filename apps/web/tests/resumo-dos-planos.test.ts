@@ -1,15 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import type { Provisionamento } from '../src/domain/provisionamento';
+import type { ProvisionamentoComCiclos } from '../src/domain/ciclo';
 import { resumirPlanos } from '../src/domain/resumo-dos-planos';
 
-function plano(id: string, dataAlvo: string, centavos = 100): Provisionamento {
-  return {
+function plano(
+  id: string,
+  dataAlvo: string,
+  valorAlvoCentavos = 100,
+): ProvisionamentoComCiclos {
+  const criadoEm = `2026-08-0${id}T12:00:00.000Z`;
+  const provisionamento = { id: `p${id}`, nome: `Plano ${id}`, criadoEm };
+  const ciclo = {
     id,
-    nome: id,
-    valorAlvoCentavos: centavos,
+    provisionamentoId: provisionamento.id,
+    nome: `Ciclo ${id}`,
+    valorAlvoCentavos,
     dataAlvo,
-    criadoEm: `2026-08-0${id}T12:00:00.000Z`,
+    recorrente: false,
+    criadoEm,
   };
+  return { ...provisionamento, ciclos: [ciclo] };
 }
 
 describe('resumo dos planos', () => {
@@ -31,7 +40,7 @@ describe('resumo dos planos', () => {
     const { planos } = resumirPlanos(entrada, '2027-01-10');
 
     expect(planos.map(({ id }) => id)).toEqual(['2', '1', '3']);
-    expect(entrada.map(({ id }) => id)).toEqual(['3', '2', '1']);
+    expect(entrada.map(({ id }) => id)).toEqual(['p3', 'p2', 'p1']);
   });
 
   it.each([
@@ -43,6 +52,16 @@ describe('resumo dos planos', () => {
     const itens = [plano('2', '2027-02-01'), plano('1', '2027-01-15')];
 
     expect(resumirPlanos(itens, hoje).proxima?.id).toBe(proxima);
+  });
+
+  it('com dois ciclos no mesmo plano, a próxima conta é o que ainda não venceu', () => {
+    const ipva = plano('1', '2027-01-05');
+    ipva.ciclos.push({ ...ipva.ciclos[0]!, id: '2', dataAlvo: '2028-01-05' });
+
+    const { planos, proxima } = resumirPlanos([ipva], '2027-01-10');
+
+    expect(planos.map(({ id }) => id)).toEqual(['1', '2']);
+    expect(proxima).toMatchObject({ id: '2', nome: 'Plano 1' });
   });
 
   it('soma também os planos com data passada', () => {
