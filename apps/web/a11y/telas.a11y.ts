@@ -57,6 +57,17 @@ async function abrirDashboardComPlanos(page: Page): Promise<void> {
   await expect(page.getByRole('listitem')).toHaveCount(2);
 }
 
+async function abrirComFalhaDeLeitura(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    IDBFactory.prototype.open = () => {
+      throw new Error('falha de leitura simulada');
+    };
+  });
+  await page.goto('/');
+  await telaPronta(page, 'Dashboard');
+  await expect(page.getByRole('alert')).toBeVisible();
+}
+
 // Cada tela e quantas paradas de Tab ela tem. A data tem uma por parte: dia,
 // mês, ano e calendário.
 const TELAS = [
@@ -67,6 +78,11 @@ const TELAS = [
   {
     nome: 'dashboard com planos',
     abrir: abrirDashboardComPlanos,
+    paradas: 1,
+  },
+  {
+    nome: 'dashboard com falha de leitura',
+    abrir: abrirComFalhaDeLeitura,
     paradas: 1,
   },
 ];
