@@ -1,3 +1,4 @@
+import { dataEhValida } from './data';
 import {
   ErroDeValidacao,
   type CriarProvisionamentoDependencias,
@@ -20,8 +21,6 @@ export interface Ciclo extends NovoCiclo {
 export interface ProvisionamentoComCiclos extends Provisionamento {
   ciclos: Ciclo[];
 }
-
-const FORMATO_DATA = /^\d{4}-\d{2}-\d{2}$/;
 
 export function criarCiclo(
   entrada: NovoCiclo,
@@ -57,19 +56,4 @@ export function criarCiclo(
     recorrente: entrada.recorrente,
     criadoEm: dependencias.agora().toISOString(),
   };
-}
-
-function dataEhValida(data: string): boolean {
-  if (!FORMATO_DATA.test(data)) {
-    return false;
-  }
-
-  const [ano, mes, dia] = data.split('-').map(Number);
-  const dataUtc = new Date(Date.UTC(ano!, mes! - 1, dia!));
-
-  return (
-    dataUtc.getUTCFullYear() === ano &&
-    dataUtc.getUTCMonth() === mes! - 1 &&
-    dataUtc.getUTCDate() === dia
-  );
 }
