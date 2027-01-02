@@ -14,6 +14,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  segredos:
+    name: Procurar segredos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Executar verificações no Docker
+        run: tools/dev/verificar.sh segredos
+
   app:
     name: Verificar app
     runs-on: ubuntu-latest
