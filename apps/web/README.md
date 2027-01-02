@@ -70,6 +70,39 @@ O campo aceita só números e mostra o valor formatado, sem o `R$`.
 - Digitar `0` mostra `0,00`. Apagar o último dígito diferente de zero, quando o resto é zero, deixa o campo vazio.
 - O domínio continua validando o valor no envio. `converterValorParaCentavos` aceita ponto de milhar bem formado, como `1.500` e `1.500,00`, e recusa o que for ambíguo ou inválido. `0.01` e `10.50` continuam aceitos, com o ponto como decimal.
 
+### Tela inicial
+
+Aparece só no primeiro uso: quando não há nenhum plano e a pessoa ainda não tocou em "Começar" neste dispositivo.
+
+- Apresenta o app e mostra uma ilustração de um plano mensal, identificada como "Exemplo". Os valores são fictícios e não são gravados.
+- O botão "Começar" abre o dashboard, com o foco no título, e registra no `localStorage` que a apresentação já foi vista. Nenhum plano é criado.
+- Quem reabre o app depois disso vai direto para o dashboard, mesmo sem planos. Se o navegador não permitir o registro, a tela inicial volta a aparecer enquanto não houver planos.
+- Recuperar um backup ainda não é possível por aqui. A opção entra depois, com a [#16](https://github.com/Proviziona/proviziona/issues/16) e a [#101](https://github.com/Proviziona/proviziona/issues/101).
+
+### Dashboard
+
+É a tela principal. Um plano é um provisionamento; as telas usam a palavra "plano".
+
+| Situação              | O que mostra                                                           |
+| --------------------- | ---------------------------------------------------------------------- |
+| Sem planos            | "Nenhum plano ainda" e o botão "Criar meu primeiro plano"              |
+| Com planos            | Próxima conta, total, lista e o botão "Novo plano"                     |
+| Falha ao ler os dados | Um aviso de que os planos não puderam ser lidos e o botão "Novo plano" |
+
+- A lista segue a data alvo, da mais próxima para a mais distante. Na mesma data, vale a ordem de criação.
+- **Próxima conta:** o primeiro plano com data alvo de hoje em diante, no fuso do dispositivo. Se todas as datas já passaram, o quadro não aparece.
+- **Total:** a soma do valor alvo de todos os planos da lista.
+- O valor a guardar por mês e o progresso entram com a [#8](https://github.com/Proviziona/proviziona/issues/8).
+
+### Novo plano
+
+- Abre pelo dashboard, com o foco no campo Nome.
+- "Criar plano" grava e volta ao dashboard, com o foco no título, e "Plano criado." é anunciado a leitores de tela. Se a gravação falhar ou um campo for inválido, a tela continua aberta, com a mensagem e os dados digitados.
+- Se o plano for gravado e só a leitura da lista falhar, o dashboard avisa que ele foi salvo e que a lista não pôde ser atualizada.
+- "Voltar ao dashboard" não grava nada e descarta o que foi digitado. Durante a gravação, o botão não responde.
+
+O `src/ui/App.vue` decide qual tela mostrar. Cada tela é um componente em `src/ui`: `TelaInicial.vue`, `TelaDashboard.vue` e `TelaNovoPlano.vue`.
+
 ## Formatação
 
 O Prettier define o formato do código. Para formatar os arquivos, depois de `npm ci`:

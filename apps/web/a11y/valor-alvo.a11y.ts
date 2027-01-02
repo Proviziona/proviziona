@@ -3,12 +3,14 @@ import { expect, test, type Page } from '@playwright/test';
 const AVISO =
   'Valor alvo: o texto colado não é um valor válido. Exemplo: 1.500,00.';
 
-const CRIADO = 'Provisionamento criado neste dispositivo.';
-
 // Passa do maior inteiro seguro mesmo sem o último dígito.
 const GRANDE_DEMAIS = '98765432109876543';
 
 const campo = (page: Page) => page.getByLabel('Valor alvo');
+
+// O app volta ao dashboard quando o plano é gravado.
+const tituloDoDashboard = (page: Page) =>
+  page.getByRole('heading', { level: 1, name: 'Dashboard' });
 
 async function colar(page: Page, texto: string): Promise<void> {
   await page.evaluate((valor) => navigator.clipboard.writeText(valor), texto);
@@ -92,7 +94,7 @@ async function selecionar(
 }
 
 async function clicarEmCriar(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Criar provisionamento' }).click();
+  await page.getByRole('button', { name: 'Criar plano' }).click();
 }
 
 /** Indica se o navegador barrou o envio e avisou que falta o valor. */
@@ -110,9 +112,8 @@ const centavos = (texto = '') => Number(texto.replace(/\D/g, ''));
 test.beforeEach(async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
-  await expect(
-    page.getByText('Você ainda não criou nenhum provisionamento.'),
-  ).toBeVisible();
+  await page.getByRole('button', { name: 'Começar' }).click();
+  await page.getByRole('button', { name: 'Criar meu primeiro plano' }).click();
   await campo(page).focus();
 });
 
@@ -306,10 +307,9 @@ test('o provisionamento criado tem o valor mostrado', async ({ page }) => {
   await expect(campo(page)).toHaveValue('1.234,56');
   await page.getByLabel('Nome').fill('IPVA');
   await page.getByLabel('Data alvo').fill('2027-01-15');
-  await page.getByRole('button', { name: 'Criar provisionamento' }).click();
+  await page.getByRole('button', { name: 'Criar plano' }).click();
 
   await expect(page.getByRole('listitem')).toContainText(/R\$\s1\.234,56/);
-  await expect(campo(page)).toHaveValue('');
 });
 
 for (const texto of ['abc', '2.50.0']) {
@@ -392,11 +392,10 @@ test('o aviso some no envio', async ({ page }) => {
   await expect(page.getByRole('status')).toHaveText(AVISO);
 
   const textos = await observarMensagem(page);
-  await page.getByRole('button', { name: 'Criar provisionamento' }).click();
+  await page.getByRole('button', { name: 'Criar plano' }).click();
 
-  await expect
-    .poll(textos)
-    .toEqual(['', 'Provisionamento criado neste dispositivo.']);
+  await expect(tituloDoDashboard(page)).toBeVisible();
+  expect(await textos()).toEqual(['']);
 });
 
 for (const inicial of ['', '20,00']) {
@@ -505,11 +504,8 @@ for (const { envio, enviar } of [
 
       await enviar(page);
 
-      await expect(page.getByRole('status')).toHaveText(
-        'Provisionamento criado neste dispositivo.',
-      );
+      await expect(tituloDoDashboard(page)).toBeVisible();
       await expect(page.getByRole('listitem')).toHaveText(gravado);
-      await expect(campo(page)).toHaveValue('');
     });
   }
 }
@@ -556,9 +552,7 @@ for (const { onde, inicial } of [
 
     await page.keyboard.press('Enter');
 
-    await expect(page.getByRole('status')).toHaveText(
-      'Provisionamento criado neste dispositivo.',
-    );
+    await expect(tituloDoDashboard(page)).toBeVisible();
     await expect(page.getByRole('listitem')).toHaveText(/R\$\s0,25$/);
   });
 }
@@ -662,7 +656,7 @@ for (const { onde, inicial } of [
 
       await page.keyboard.press('Enter');
 
-      await expect(page.getByRole('status')).toHaveText(CRIADO);
+      await expect(tituloDoDashboard(page)).toBeVisible();
       await expect(page.getByRole('listitem')).toHaveText(/R\$\s0,15$/);
     });
   }
@@ -746,7 +740,7 @@ for (const { composto, casos } of [
 
       await page.keyboard.press('Enter');
 
-      await expect(page.getByRole('status')).toHaveText(CRIADO);
+      await expect(tituloDoDashboard(page)).toBeVisible();
       await expect(page.getByRole('listitem')).toContainText(mostrado);
     });
   }
@@ -784,16 +778,19 @@ test.describe('envio com composição aberta não grava outro valor', () => {
             const bloqueado = await observarBloqueio(page);
             await enviar(page);
 
-            const mensagem = page.getByRole('status');
+            const criado = () => tituloDoDashboard(page).isVisible();
+            const avisou = page.getByRole('status').filter({ hasText: /./ });
             await expect
               .poll(
                 async () =>
-                  (await bloqueado()) || (await mensagem.textContent()) !== '',
+                  (await bloqueado()) ||
+                  (await criado()) ||
+                  (await avisou.isVisible()),
               )
               .toBe(true);
 
             const itens = page.getByRole('listitem');
-            if ((await mensagem.textContent()) === CRIADO) {
+            if (await criado()) {
               const gravado = (await itens.textContent())?.split('R$')[1];
               expect(centavos(gravado), `o campo mostrava ${mostrado}`).toBe(
                 centavos(mostrado),
