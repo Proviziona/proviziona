@@ -129,6 +129,6 @@ export function criarAmbiente(t) {
 /** Partes com resultado na saída do verificar.sh, por exemplo { agentes: ['passou'] }. */
 export function resultados(saida) {
   const partes = {};
-  for (const [, resultado, parte] of saida.matchAll(/^(passou|falhou)\s+(app|servidor|agentes|dev)\b/gm)) (partes[parte] ??= []).push(resultado);
+  for (const [, resultado, parte] of saida.matchAll(/^(passou|falhou)\s+(segredos|app|servidor|agentes|dev)\b/gm)) (partes[parte] ??= []).push(resultado);
   return partes;
 }
