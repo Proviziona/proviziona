@@ -6,7 +6,7 @@ import { setTimeout as esperar } from 'node:timers/promises';
 import { criarAmbiente, resultados } from './apoio.mjs';
 
 const partes = ({ saida }) => Object.keys(resultados(saida)).sort();
-const TODAS = ['agentes', 'app', 'dev', 'servidor'];
+const TODAS = ['agentes', 'app', 'dev', 'segredos', 'servidor'];
 
 /** Nada instalado sobra no repositório, na área temporária nem nas pastas montadas. */
 function conferirLimpeza(ambiente) {
@@ -47,16 +47,18 @@ test('--tudo executa todas as verificações da CI, sem rede e sem deixar nada p
 
 test('sem argumento, roda só o que mudou, inclusive o que não foi commitado', (t) => {
   const ambiente = criarAmbiente(t);
-  ambiente.commitar('docs/guia.md');
   const nada = ambiente.verificar();
   assert.equal(nada.status, 0, nada.saida);
   assert.deepEqual(ambiente.execucoes(), []);
+
+  ambiente.commitar('docs/guia.md');
+  assert.deepEqual(partes(ambiente.verificar()), ['segredos']);
 
   ambiente.commitar('tools/agentes/novo.mjs');
   ambiente.escrever('server/novo.php', '<?php\n');
   const algumas = ambiente.verificar();
   assert.equal(algumas.status, 0, algumas.saida);
-  assert.deepEqual(partes(algumas), ['agentes', 'servidor']);
+  assert.deepEqual(partes(algumas), ['agentes', 'segredos', 'servidor']);
 });
 
 test('mudar a CI ou os scripts verifica todas as partes', (t) => {
@@ -84,6 +86,10 @@ test('nenhuma falha é engolida', (t) => {
     ['servidor', 'composer'],
     ['servidor', 'imagem\\.sh'],
     ['agentes', 'node --test'],
+    ['segredos', 'gitleaks'],
+    ['app', 'npm audit --audit-level=high'],
+    ['app', 'npm audit signatures'],
+    ['servidor', 'composer audit'],
   ]) {
     const ambiente = criarAmbiente(t);
     const { status, saida } = ambiente.verificar(['--tudo'], { DOCKER_FALHAR: padrao });
@@ -111,6 +117,23 @@ test('na CI, a falha mostra o log inteiro', (t) => {
 
   assert.equal(status, 1);
   assert.match(saida, /saída 1 de 400\b[^]*erro-simulado/);
+});
+
+test('segredos e pacotes são conferidos antes de rodar o código deles', (t) => {
+  const ambiente = criarAmbiente(t);
+  assert.equal(ambiente.verificar(['--tudo']).status, 0);
+  const linhas = ambiente.execucoes().map(({ linha }) => linha);
+  const posicao = (padrao) => {
+    const indice = linhas.findIndex((linha) => padrao.test(linha));
+    assert.ok(indice >= 0, String(padrao));
+    return indice;
+  };
+
+  // Depois da instalação, a busca também leria os pacotes baixados.
+  assert.ok(posicao(/gitleaks/) < posicao(/npm ci/));
+  assert.match(linhas[posicao(/gitleaks/)], /--network none[^]*:ro\b[^]*--redact[^]*--ignore-gitleaks-allow/);
+  assert.ok(posicao(/npm audit signatures/) < posicao(/npm run check/));
+  assert.ok(posicao(/composer audit --locked/) < posicao(/composer install/));
 });
 
 test('imagem.sh roda antes de qualquer contêiner que possa alterá-lo', (t) => {
@@ -167,7 +190,7 @@ test('--testes roda só a instalação e os testes, sem registrar o resultado', 
   assert.equal(status, 0, saida);
   assert.deepEqual(resultados(saida), { app: ['passou', 'passou'], agentes: ['passou'] });
   assert.match(saida, /^passou app: testes/m);
-  assert.ok(!ambiente.execucoes().some(({ linha }) => /npm run check|test:a11y/.test(linha)));
+  assert.ok(!ambiente.execucoes().some(({ linha }) => /npm run check|test:a11y|audit/.test(linha)));
   const completo = ambiente.abrirPr();
   assert.equal(completo.status, 0, completo.saida);
   assert.match(completo.saida, /passou app: check/);

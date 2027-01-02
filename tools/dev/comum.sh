@@ -6,7 +6,7 @@ parar() { echo "$1" >&2; exit 1; }
 recusar() { parar "Recusado: $1."; }
 
 # Pasta de cada parte que o verificar.sh confere.
-declare -A pastas=([app]=apps/web [servidor]=server [agentes]=tools/agentes [dev]=tools/dev)
+declare -A pastas=([segredos]=. [app]=apps/web [servidor]=server [agentes]=tools/agentes [dev]=tools/dev)
 
 # Tipos de branch, commit e PR.
 tipos='feat|fix|docs|test|refactor|chore|ci'
