@@ -1,0 +1,25 @@
+{
+  "name": {
+    "title": "Nome completo",
+    "type": "string",
+    "description": "Nome da pessoa que aceita o acordo.",
+    "required": true,
+    "githubKey": "name"
+  },
+  "vinculo": {
+    "title": "Contribuo",
+    "type": {
+      "enum": [
+        "Em meu próprio nome",
+        "Em nome de uma pessoa jurídica que posso representar"
+      ]
+    },
+    "required": true
+  },
+  "organizacao": {
+    "title": "Pessoa jurídica",
+    "type": "string",
+    "description": "Preencha somente se contribuir em nome de uma pessoa jurídica.",
+    "required": false
+  }
+}

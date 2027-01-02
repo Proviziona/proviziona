@@ -81,12 +81,16 @@ O aplicativo e a fundação do servidor já têm código. `infra/self-host/` ain
 
 O projeto está começando, mas contribuições já são bem-vindas. Antes de implementar uma mudança grande, abra uma issue para alinhar a solução.
 
-Leia o [guia de contribuição](CONTRIBUTING.md) e a [política de segurança](SECURITY.md).
+Na primeira contribuição, é necessário aceitar o [CLA](CLA.md). Leia o [guia de contribuição](CONTRIBUTING.md) e a [política de segurança](SECURITY.md).
 
 ## Licença e autoria
 
 Copyright © 2026 [Felipe dos Santos Cavalca](https://github.com/Felipe-Cavalca).
 
-O Proviziona é distribuído sob a [GNU Affero General Public License v3.0](LICENSE). A licença permite uso, estudo, modificação e distribuição, inclusive comercial, desde que suas condições sejam respeitadas — incluindo disponibilizar o código-fonte das modificações cobertas quando o software for oferecido como serviço pela rede.
+O Proviziona é software livre: você pode redistribuí-lo e modificá-lo sob os termos da GNU Affero General Public License, publicada pela Free Software Foundation, na versão 3 da licença ou, a seu critério, em qualquer versão posterior (`AGPL-3.0-or-later`). O texto completo está em [LICENSE](LICENSE).
+
+O Proviziona é distribuído na expectativa de que seja útil, mas **sem nenhuma garantia**, nem mesmo a garantia implícita de comercialização ou de adequação a uma finalidade específica.
+
+A licença permite uso, estudo, modificação e distribuição, inclusive comercial, desde que suas condições sejam respeitadas — incluindo disponibilizar o código-fonte das modificações cobertas quando o software for oferecido como serviço pela rede.
 
 O projeto foi idealizado e criado por Felipe Cavalca e é mantido por ele com a ajuda de contribuidores. O histórico de commits, pull requests, releases e contribuidores registra a evolução e a autoria do trabalho.
