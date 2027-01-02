@@ -131,12 +131,24 @@ Abra a raiz do repositório. O VS Code sugere as extensões do projeto: Prettier
 
 A CI abre o app em um navegador real e o verifica com o axe, segundo a WCAG 2.2, níveis A e AA. Qualquer violação reprova o check `Verificar app`.
 
+Além do axe, estas verificações rodam em toda tela da lista `TELAS`, em `a11y/telas.a11y.ts`:
+
+| Verificação               | O que reprova                                                                                |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| Busca fora do app         | Qualquer requisição ou WebSocket para outro endereço                                         |
+| Zoom de 200% e 400%       | Rolagem lateral, conteúdo fora da janela ou texto cortado                                    |
+| Texto em 200% e espaçado  | O mesmo, com a letra maior ou com o espaçamento da WCAG 1.4.12                               |
+| Foco, com zoom            | Controle que o Tab não alcança, fora de ordem, sem contorno, fora da área visível ou coberto |
+| Alto contraste do sistema | O mesmo do foco, botão ou campo sem borda e parte da ilustração que some                     |
+
 Para executar, use `tools/dev/verificar.sh app`.
 
-- Toda tela ou estado novo precisa de um caso em `a11y/`: vazio, com dados, sucesso, erro e tela estreita.
+- Toda tela ou estado novo precisa de um caso em `a11y/`: vazio, com dados, sucesso, erro e tela estreita. Ele também entra em `TELAS`.
+- O campo de data tem quatro paradas de Tab: dia, mês, ano e calendário. Em todas, o campo mostra o contorno de foco.
 - Uma exceção deve desativar somente a regra necessária, com a justificativa em comentário no próprio caso.
 - A imagem do navegador usa a versão de `@playwright/test` do `package.json`.
-- A ferramenta encontra só parte dos problemas. Ordem do foco, uso com teclado, sentido dos textos e leitor de tela precisam de revisão à parte.
+- O zoom é simulado pelo tamanho da janela, e o alto contraste, pelo Chromium.
+- As verificações encontram só parte dos problemas. Sentido dos textos e uso com leitor de tela real precisam de revisão à parte.
 
 ## Persistência
 
