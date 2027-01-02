@@ -57,7 +57,8 @@ button {
 button:hover {
   background: #11623d;
 }
-input:focus-visible,
+/* No campo de data, o foco no ícone do calendário só conta como interno. */
+input:focus-within,
 button:focus-visible {
   outline: 3px solid #17211b;
   outline-offset: 2px;
