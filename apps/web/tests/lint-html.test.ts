@@ -56,6 +56,19 @@ describe('lint de HTML em string', { timeout: 30_000 }, () => {
     'elemento.innerHTML = valor;',
     'elemento.outerHTML = valor;',
     "elemento.insertAdjacentHTML('beforeend', valor);",
+    'elemento[`innerHTML`] = valor;',
+    'elemento.setHTMLUnsafe(valor);',
+    'Document.parseHTMLUnsafe(valor);',
+    'document.createRange().createContextualFragment(valor);',
+    "new DOMParser().parseFromString(valor, 'text/html');",
+    'document.write(valor);',
+    "document['write'](valor);",
+    'document[`write`](valor);',
+    'window.document.writeln(valor);',
+    '(document as Document).write(valor);',
+    'elemento.ownerDocument.write(valor);',
+    "elemento.querySelector('iframe')!.contentDocument!.write(valor);",
+    "elemento.setAttribute('srcdoc', valor);",
   ];
 
   it.each(proibidos)('reprova no .ts: %s', async (uso) => {
@@ -70,17 +83,46 @@ describe('lint de HTML em string', { timeout: 30_000 }, () => {
     );
   });
 
-  it.each(['<p v-html="nome"></p>', '<p :innerHTML="nome"></p>'])(
-    'reprova no <template> do .vue: %s',
-    async (paragrafo) => {
-      expect(
-        await erros('src/ui/ExemploTela.vue', emTemplateVue(paragrafo)),
-      ).toEqual(umErroNaLinha(6));
+  it.each([
+    '<p v-html="nome"></p>',
+    '<p :innerHTML="nome"></p>',
+    '<p :[`innerHTML`]="nome"></p>',
+    '<p v-bind="{ innerHTML: nome }"></p>',
+    '<iframe title="x" :srcdoc="nome"></iframe>',
+    '<iframe title="x" srcdoc="<p>x</p>"></iframe>',
+  ])('reprova no <template> do .vue: %s', async (paragrafo) => {
+    expect(
+      await erros('src/ui/ExemploTela.vue', emTemplateVue(paragrafo)),
+    ).toEqual(umErroNaLinha(6));
+  });
+
+  it.each(['js', 'mjs', 'mts', 'tsx'])(
+    'reprova em src/ no arquivo .%s',
+    async (extensao) => {
+      const codigo = `export function mostrar(elemento, valor) {
+  elemento.innerHTML = valor;
+}
+`;
+      expect(await erros(`src/ui/exemplo.${extensao}`, codigo)).toEqual(
+        umErroNaLinha(2),
+      );
     },
   );
 
+  it('reprova o atributo em .tsx', async () => {
+    const codigo = `export function Exemplo(valor: string) {
+  return <p innerHTML={valor}></p>;
+}
+`;
+    expect(await erros('src/ui/exemplo.tsx', codigo)).toEqual(umErroNaLinha(2));
+  });
+
   it.each([
     ['src/ui/exemplo.ts', emTs('elemento.textContent = valor;')],
+    [
+      'src/ui/exemplo.ts',
+      emTs('navigator.clipboard.writeText(valor + elemento.id);'),
+    ],
     ['src/ui/ExemploTela.vue', emScriptVue('elemento.textContent = valor;')],
     ['src/ui/ExemploTela.vue', emTemplateVue('<p>{{ nome }}</p>')],
   ])('aceita texto sem HTML em %s', async (arquivo, codigo) => {
