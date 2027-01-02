@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Roda as verificações da CI. Uso: verificar.sh [--testes] [--tudo | app|servidor|agentes|dev ...]. Veja README.md.
+# Roda as verificações da CI. Uso: verificar.sh [--testes] [--tudo | segredos|app|servidor|agentes|dev ...]. Veja README.md.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/comum.sh"
 
-todas=(app servidor agentes dev)
+# Os segredos vêm antes: depois da instalação, a busca também leria os pacotes baixados.
+todas=(segredos app servidor agentes dev)
 uid=$(id -u)
 
 uso() { echo "Uso: $0 [--testes] [--tudo | ${todas[*]}]" >&2; exit 2; }
@@ -13,7 +14,7 @@ for argumento in "$@"; do
   case $argumento in
     --testes) testes=1 ;;
     --tudo) pedidas=("${todas[@]}") ;;
-    app | servidor | agentes | dev) pedidas+=("$argumento") ;;
+    segredos | app | servidor | agentes | dev) pedidas+=("$argumento") ;;
     *) uso ;;
   esac
 done
@@ -99,6 +100,10 @@ conter() { # REDE PASTA[:ro] OPCOES_E_COMANDO...
     --volume "$copia/$pasta" --workdir /app "$@"
 }
 
+verificar_segredos() {
+  etapa segredos busca conter none .:/app:ro ghcr.io/gitleaks/gitleaks:v8.30.1 dir --no-banner --no-color --redact --ignore-gitleaks-allow --verbose . || true
+}
+
 # Os downloads usam a rede do computador para não criar outra: isso derruba conexões do navegador.
 verificar_app() {
   local pasta=apps/web:/app node=node:22-bookworm-slim playwright
@@ -108,6 +113,8 @@ verificar_app() {
     etapa app testes conter none "$pasta" "$node" npm test || true
     return 0
   fi
+  etapa app vulnerabilidades conter host "$pasta" "$node" npm audit --audit-level=high || true
+  etapa app assinaturas conter host "$pasta" "$node" npm audit signatures || true
   etapa app check conter none "$pasta" "$node" npm run check || true
   etapa app acessibilidade conter none "$pasta" --ipc=host "mcr.microsoft.com/playwright:v$playwright-noble" npm run test:a11y || true
 }
@@ -118,6 +125,10 @@ verificar_servidor() {
   local pasta=server:/app
   [ -n "$testes" ] || etapa servidor imagem.sh "$copia/server/tests/imagem.sh" || true
   etapa servidor imagem docker build --network host --target dependencies --tag "$imagem:servidor" "$copia/server" || return 0
+  # Antes da instalação, que já executa código dos pacotes.
+  if [ -z "$testes" ]; then
+    etapa servidor vulnerabilidades conter host "$pasta" "$imagem:servidor" composer audit --locked --abandoned=report || true
+  fi
   etapa servidor instalação conter host "$pasta" "$imagem:servidor" composer install --no-interaction --no-progress --prefer-dist || return 0
   if [ -n "$testes" ]; then
     etapa servidor testes conter none "$pasta" "$imagem:servidor" composer test || true
@@ -140,7 +151,7 @@ for parte in "${todas[@]}"; do
 done
 [ "$falhas" -eq 0 ] || parar "$falhas verificação(ões) com falha."
 
-if [ ${#partes[@]} -eq 0 ]; then echo 'Nenhuma parte mudou em relação à origin/main.'; fi
+if [ ${#partes[@]} -eq 0 ]; then echo 'Nada mudou em relação à origin/main.'; fi
 
 # O abrir-pr.sh aproveita o resultado só se todas as partes que mudaram passaram em todas as etapas.
 [ -z "$testes" ] || exit 0
