@@ -32,7 +32,7 @@ export function criarProvisionamento(
   const nome = entrada.nome.trim();
 
   if (!nome) {
-    throw new ErroDeValidacao('Informe o nome do provisionamento.');
+    throw new ErroDeValidacao('Informe o nome do plano.');
   }
 
   if (
