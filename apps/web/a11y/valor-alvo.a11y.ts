@@ -114,6 +114,11 @@ test.beforeEach(async ({ page, context }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Começar' }).click();
   await page.getByRole('button', { name: 'Criar meu primeiro plano' }).click();
+  // Durante a troca de tela, o navegador não inicia o arraste de um texto.
+  await expect(page.locator('main')).toHaveCount(1);
+  await expect
+    .poll(() => page.evaluate(() => document.getAnimations().length))
+    .toBe(0);
   await campo(page).focus();
 });
 
